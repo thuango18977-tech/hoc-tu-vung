@@ -1,0 +1,62 @@
+{
+  "format": "vocab-v1",
+  "deck": "Mẫu: Kỹ thuật",
+  "words": [
+    {
+      "term": "tolerance", "meaning": "dung sai", "ipa": "/ˈtɒl.ər.əns/", "pos": "noun",
+      "collocations": [
+        { "phrase": "tight tolerance", "meaning": "dung sai hẹp" },
+        { "phrase": "within tolerance", "meaning": "nằm trong dung sai" },
+        { "phrase": "close tolerance", "meaning": "dung sai nhỏ, chính xác cao" }
+      ],
+      "examples": [
+        { "en": "The shaft must be machined to a tight tolerance.", "vi": "Trục phải được gia công với dung sai hẹp." },
+        { "en": "All measured parts were within tolerance.", "vi": "Mọi chi tiết đo được đều nằm trong dung sai." }
+      ]
+    },
+    {
+      "term": "stress", "meaning": "ứng suất", "ipa": "/stres/", "pos": "noun",
+      "collocations": [
+        { "phrase": "under stress", "meaning": "chịu ứng suất" },
+        { "phrase": "stress concentration", "meaning": "tập trung ứng suất" },
+        { "phrase": "residual stress", "meaning": "ứng suất dư" }
+      ],
+      "examples": [
+        { "en": "Cracks often start at points of stress concentration.", "vi": "Vết nứt thường bắt đầu ở các điểm tập trung ứng suất." }
+      ]
+    },
+    {
+      "term": "load", "meaning": "tải trọng", "ipa": "/ləʊd/", "pos": "noun",
+      "collocations": [
+        { "phrase": "apply a load", "meaning": "đặt tải" },
+        { "phrase": "carry a load", "meaning": "chịu tải" },
+        { "phrase": "maximum load", "meaning": "tải trọng tối đa" }
+      ],
+      "examples": [
+        { "en": "The beam can carry a load of five tonnes.", "vi": "Dầm có thể chịu tải năm tấn." }
+      ]
+    },
+    {
+      "term": "experiment", "meaning": "thí nghiệm", "ipa": "/ɪkˈsper.ɪ.mənt/", "pos": "noun",
+      "collocations": [
+        { "phrase": "conduct an experiment", "meaning": "tiến hành thí nghiệm" },
+        { "phrase": "carry out an experiment", "meaning": "thực hiện thí nghiệm" },
+        { "phrase": "design an experiment", "meaning": "thiết kế thí nghiệm" }
+      ],
+      "examples": [
+        { "en": "We conducted an experiment to measure the friction coefficient.", "vi": "Chúng tôi tiến hành thí nghiệm để đo hệ số ma sát." }
+      ]
+    },
+    {
+      "term": "accuracy", "meaning": "độ chính xác", "ipa": "/ˈæk.jə.rə.si/", "pos": "noun",
+      "collocations": [
+        { "phrase": "high accuracy", "meaning": "độ chính xác cao" },
+        { "phrase": "improve accuracy", "meaning": "cải thiện độ chính xác" },
+        { "phrase": "with great accuracy", "meaning": "với độ chính xác rất cao" }
+      ],
+      "examples": [
+        { "en": "The new sensor improves the accuracy of position control.", "vi": "Cảm biến mới cải thiện độ chính xác điều khiển vị trí." }
+      ]
+    }
+  ]
+}

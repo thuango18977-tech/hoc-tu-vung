@@ -1,0 +1,61 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Link, useNavigate } from 'react-router-dom';
+import { db, getSettings } from '../lib/db';
+import { loadSession } from '../lib/actions';
+import { activeDays, computeStreak, dayKey } from '../lib/day';
+import { useKeys } from '../hooks/useKeys';
+import { Kbd, STATE_LABEL } from '../components/ui';
+import type { WordState } from '../lib/types';
+
+const STATES: WordState[] = ['mastered', 'practicing', 'remembering', 'new'];
+
+export default function Today() {
+  const nav = useNavigate();
+  const data = useLiveQuery(async () => {
+    const [session, days, words, settings] = await Promise.all([loadSession(), db.studyDays.toArray(), db.words.toArray(), getSettings()]);
+    const today = dayKey(Date.now());
+    const counts = Object.fromEntries(STATES.map(s => [s, words.filter(w => w.state === s).length])) as Record<WordState, number>;
+    return {
+      session, counts, total: words.length,
+      streak: computeStreak(activeDays(days), today),
+      minutes: Math.floor((days.find(d => d.day === today)?.seconds ?? 0) / 60),
+      backupDue: words.length > 0 && (!settings.lastBackupAt || Date.now() - settings.lastBackupAt > 7 * 86400_000),
+    };
+  });
+  const todo = data ? data.session.reviews.length + data.session.practice.length + data.session.fresh.length : 0;
+  useKeys(e => { if (e.key === 'Enter' && todo > 0) nav('/session'); });
+  if (!data) return null;
+  const h = Math.floor(data.minutes / 60), m = data.minutes % 60;
+
+  return (
+    <div className="stack">
+      <div className="row spread">
+        <h1 style={{ margin: 0 }}>Hôm nay</h1>
+        <div className="row muted">
+          <span>🔥 Streak <b>{data.streak}</b> ngày</span>
+          <span>⏱ {h}h {String(m).padStart(2, '0')}' hôm nay</span>
+        </div>
+      </div>
+      {data.backupDue && <div className="warn small">Đã hơn 7 ngày chưa sao lưu. <Link to="/settings">Sao lưu ngay</Link> để không lỡ mất tiến độ.</div>}
+      {data.total === 0 ? (
+        <div className="panel">Chưa có từ nào. Vào <Link to="/import">Nhập</Link> để thêm bộ từ đầu tiên (có sẵn dữ liệu mẫu để thử).</div>
+      ) : (
+        <div className="panel stack">
+          <div className="stats3">
+            <div className="stat"><div className="n">{data.session.reviews.length}</div><div className="l">Ôn tập</div></div>
+            <div className="stat"><div className="n">{data.session.practice.length}</div><div className="l">Luyện dùng</div></div>
+            <div className="stat"><div className="n">{data.session.fresh.length}</div><div className="l">Từ mới</div></div>
+          </div>
+          <div className="row" style={{ justifyContent: 'center', padding: '12px 0' }}>
+            {todo > 0
+              ? <button className="btn primary big" onClick={() => nav('/session')}>Bắt đầu buổi học <Kbd>Enter</Kbd></button>
+              : <div className="muted">Xong hết việc hôm nay rồi. Mai quay lại nhé!</div>}
+          </div>
+          <div className="muted small" style={{ textAlign: 'center' }}>
+            {STATES.map(s => `${STATE_LABEL[s]} ${data.counts[s]}`).join(' · ')}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

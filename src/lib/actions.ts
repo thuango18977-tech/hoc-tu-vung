@@ -1,0 +1,42 @@
+import { db, getSettings } from './db';
+import { dayKey } from './day';
+import { recordActivity } from './activity';
+import { afterAttempt, afterLearn, afterReview } from './progress';
+import { buildSession, type Session } from './session';
+import type { Grade, Word } from './types';
+
+export async function learnWord(w: Word, now = Date.now()): Promise<Word> {
+  const next = afterLearn(w, now);
+  await db.words.put(next);
+  await recordActivity('newWord', now);
+  return next;
+}
+
+export async function reviewWord(w: Word, grade: Grade, now = Date.now()): Promise<Word> {
+  const next = afterReview(w, grade, now);
+  await db.words.put(next);
+  await db.reviews.add({ wordId: w.id!, grade, at: now, day: dayKey(now) });
+  await recordActivity('review', now);
+  return next;
+}
+
+export async function saveAttempt(w: Word, a: { phrase: string; mode: 'write' | 'speak'; text: string; correct: boolean }, now = Date.now()): Promise<Word> {
+  await db.attempts.add({ ...a, wordId: w.id!, at: now, day: dayKey(now) });
+  const all = await db.attempts.where('wordId').equals(w.id!).toArray();
+  const next = afterAttempt(w, all);
+  await db.words.put(next);
+  await recordActivity('attempt', now);
+  return next;
+}
+
+export async function loadSession(now = Date.now()): Promise<Session> {
+  const today = dayKey(now);
+  const [words, todayAttempts, day, settings] = await Promise.all([
+    db.words.toArray(),
+    db.attempts.where('day').equals(today).toArray(),
+    db.studyDays.get(today),
+    getSettings(),
+  ]);
+  const practicedToday = new Set(todayAttempts.filter(a => a.correct).map(a => a.wordId));
+  return buildSession(words, { practicedToday, newToday: day?.newWords ?? 0 }, settings, now);
+}

@@ -1,0 +1,53 @@
+import { NavLink, Route, Routes } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect } from 'react';
+import { getSettings } from './lib/db';
+import Today from './pages/Today';
+import SessionPage from './pages/Session';
+import Decks from './pages/Decks';
+import WordEdit from './pages/WordEdit';
+import Import from './pages/Import';
+import Stats from './pages/Stats';
+import SettingsPage from './pages/Settings';
+
+function useTheme() {
+  const settings = useLiveQuery(getSettings);
+  useEffect(() => {
+    const t = settings?.theme ?? 'system';
+    const apply = () => {
+      const dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    };
+    apply();
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [settings?.theme]);
+}
+
+export default function App() {
+  useTheme();
+  return (
+    <div className="app">
+      <nav className="nav">
+        <div className="brand">Học từ vựng</div>
+        <NavLink to="/" end>Hôm nay</NavLink>
+        <NavLink to="/decks">Bộ từ</NavLink>
+        <NavLink to="/import">Nhập</NavLink>
+        <NavLink to="/stats">Thống kê</NavLink>
+        <NavLink to="/settings">Cài đặt</NavLink>
+      </nav>
+      <main className="main"><div className="content">
+        <Routes>
+          <Route path="/" element={<Today />} />
+          <Route path="/session" element={<SessionPage />} />
+          <Route path="/decks" element={<Decks />} />
+          <Route path="/word/:id" element={<WordEdit />} />
+          <Route path="/import" element={<Import />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </div></main>
+    </div>
+  );
+}

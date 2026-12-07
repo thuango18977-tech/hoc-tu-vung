@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { importIntoDeck, parseQuizletText, parseVocabJson } from '../lib/importer';
+import type { ImportWord } from '../lib/types';
+
+interface Preview { deck: string; words: ImportWord[]; errors: { line: number; text: string }[] }
+
+export default function Import() {
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [deck, setDeck] = useState('');
+  const [paste, setPaste] = useState('');
+  const [error, setError] = useState('');
+  const [result, setResult] = useState('');
+
+  const show = (p: Preview) => { setPreview(p); setDeck(p.deck); setError(''); setResult(''); };
+
+  const fromJson = (text: string) => {
+    try { const r = parseVocabJson(text); show({ ...r, errors: [] }); }
+    catch (e) { setError((e as Error).message); setPreview(null); }
+  };
+  const onFile = async (f?: File) => { if (f) fromJson(await f.text()); };
+  const fromPaste = () => {
+    const t = paste.trim();
+    if (t.startsWith('{')) return fromJson(t);
+    const r = parseQuizletText(paste);
+    if (!r.words.length) { setError('Không đọc được dòng nào. Mỗi dòng cần có từ và nghĩa cách nhau bằng dấu Tab (mặc định khi Export Quizlet).'); setPreview(null); return; }
+    show({ deck: 'Quizlet', ...r });
+  };
+  const sample = async () => fromJson(await (await fetch('./sample-vocab.json')).text());
+  const doImport = async () => {
+    if (!preview) return;
+    const r = await importIntoDeck(deck, preview.words);
+    setResult(`Đã thêm ${r.added} từ mới, cập nhật ${r.updated} từ vào bộ "${deck.trim() || 'Bộ từ mới'}".`);
+    setPreview(null); setPaste('');
+  };
+
+  return (
+    <div className="stack">
+      <h1>Nhập từ vựng</h1>
+      {result && <div className="panel" style={{ borderColor: 'var(--good)' }}>{result} <Link to="/">Học ngay</Link></div>}
+      <div className="panel stack">
+        <div><b>Cách 1: File từ Claude</b> <span className="muted small">(file .json có collocation và ví dụ)</span></div>
+        <div className="row">
+          <input type="file" accept=".json,application/json" onChange={e => onFile(e.target.files?.[0])} />
+          <button className="btn" onClick={sample}>Dùng dữ liệu mẫu</button>
+        </div>
+      </div>
+      <div className="panel stack">
+        <div><b>Cách 2: Dán văn bản Export của Quizlet</b> <span className="muted small">(chỉ có từ và nghĩa; collocation bổ sung sau)</span></div>
+        <textarea value={paste} onChange={e => setPaste(e.target.value)} placeholder={'tolerance\tdung sai\nstiffness\tđộ cứng'} />
+        <div><button className="btn" disabled={!paste.trim()} onClick={fromPaste}>Xem trước</button></div>
+      </div>
+      {error && <div className="warn">{error}</div>}
+      {preview && (
+        <div className="panel stack">
+          <div className="row spread">
+            <b>Xem trước: {preview.words.length} từ</b>
+            <label className="row" style={{ flexWrap: 'nowrap' }}>Vào bộ <input type="text" style={{ width: 260 }} value={deck} onChange={e => setDeck(e.target.value)} /></label>
+          </div>
+          {preview.errors.length > 0 && (
+            <div className="warn small">Bỏ qua {preview.errors.length} dòng không có dấu Tab: {preview.errors.slice(0, 5).map(e => `dòng ${e.line}`).join(', ')}{preview.errors.length > 5 ? '…' : ''}</div>
+          )}
+          <table>
+            <thead><tr><th>Từ</th><th>Nghĩa</th><th>Collocation</th></tr></thead>
+            <tbody>
+              {preview.words.slice(0, 50).map((w, i) => (
+                <tr key={i}><td><b>{w.term}</b></td><td>{w.meaning}</td><td className="small">{w.collocations.map(c => c.phrase).join(', ') || <span className="muted">—</span>}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {preview.words.length > 50 && <div className="muted small">…và {preview.words.length - 50} từ nữa</div>}
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn" onClick={() => setPreview(null)}>Hủy</button>
+            <button className="btn primary" onClick={doImport}>Nhập {preview.words.length} từ</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
