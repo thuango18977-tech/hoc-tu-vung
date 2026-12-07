@@ -20,6 +20,7 @@ export default function Today() {
       streak: computeStreak(activeDays(days), today),
       minutes: Math.floor((days.find(d => d.day === today)?.seconds ?? 0) / 60),
       backupDue: words.length > 0 && (!settings.lastBackupAt || Date.now() - settings.lastBackupAt > 7 * 86400_000),
+      neverBackedUp: !settings.lastBackupAt,
     };
   });
   const todo = data ? data.session.reviews.length + data.session.practice.length + data.session.fresh.length : 0;
@@ -36,7 +37,7 @@ export default function Today() {
           <span>⏱ {h}h {String(m).padStart(2, '0')}' hôm nay</span>
         </div>
       </div>
-      {data.backupDue && <div className="warn small">Đã hơn 7 ngày chưa sao lưu. <Link to="/settings">Sao lưu ngay</Link> để không lỡ mất tiến độ.</div>}
+      {data.backupDue && <div className="warn small">{data.neverBackedUp ? 'Bạn chưa sao lưu lần nào.' : 'Đã hơn 7 ngày chưa sao lưu.'} <Link to="/settings">Sao lưu ngay</Link> để không lỡ mất tiến độ.</div>}
       {data.total === 0 ? (
         <div className="panel">Chưa có từ nào. Vào <Link to="/import">Nhập</Link> để thêm bộ từ đầu tiên (có sẵn dữ liệu mẫu để thử).</div>
       ) : (

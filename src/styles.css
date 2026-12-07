@@ -75,3 +75,4 @@ tr.click { cursor: pointer; } tr.click:hover { background: var(--bg); }
 .mic { width: 72px; height: 72px; border-radius: 50%; font-size: 28px; }
 .mic.on { background: var(--bad); border-color: var(--bad); color: #fff; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { opacity: .6; } }
+.btn.primary kbd { color: rgba(255,255,255,.9); border-color: rgba(255,255,255,.55); }
