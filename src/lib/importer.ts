@@ -1,0 +1,70 @@
+import { db } from './db';
+import type { Collocation, Example, ImportWord, Word } from './types';
+
+const FORMAT_ERROR = 'Không đúng định dạng vocab-v1';
+
+function str(v: unknown): string | undefined {
+  return typeof v === 'string' && v.trim() ? v.trim() : undefined;
+}
+
+export function parseVocabJson(text: string): { deck: string; words: ImportWord[] } {
+  let data: any;
+  try { data = JSON.parse(text); } catch { throw new Error(FORMAT_ERROR); }
+  if (!data || data.format !== 'vocab-v1' || !Array.isArray(data.words)) throw new Error(FORMAT_ERROR);
+  const words: ImportWord[] = [];
+  for (const w of data.words) {
+    const term = str(w?.term);
+    const meaning = str(w?.meaning);
+    if (!term || !meaning) continue;
+    const collocations: Collocation[] = (Array.isArray(w.collocations) ? w.collocations : [])
+      .filter((c: any) => str(c?.phrase))
+      .map((c: any) => ({ phrase: str(c.phrase)!, meaning: str(c.meaning) ?? '' }));
+    const examples: Example[] = (Array.isArray(w.examples) ? w.examples : [])
+      .filter((e: any) => str(e?.en))
+      .map((e: any) => ({ en: str(e.en)!, vi: str(e.vi) ?? '' }));
+    words.push({ term, meaning, ipa: str(w.ipa), pos: str(w.pos), collocations, examples, source: str(w.source) });
+  }
+  return { deck: str(data.deck) ?? 'Bộ từ mới', words };
+}
+
+export function parseQuizletText(text: string): { words: ImportWord[]; errors: { line: number; text: string }[] } {
+  const words: ImportWord[] = [];
+  const errors: { line: number; text: string }[] = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    if (!raw.trim()) return;
+    const tab = raw.indexOf('\t');
+    const term = tab >= 0 ? raw.slice(0, tab).trim() : '';
+    const meaning = tab >= 0 ? raw.slice(tab + 1).trim() : '';
+    if (!term || !meaning) { errors.push({ line: i + 1, text: raw }); return; }
+    words.push({ term, meaning, collocations: [], examples: [] });
+  });
+  return { words, errors };
+}
+
+export async function importIntoDeck(deckName: string, words: ImportWord[]): Promise<{ added: number; updated: number }> {
+  const name = deckName.trim() || 'Bộ từ mới';
+  return db.transaction('rw', db.decks, db.words, async () => {
+    let deck = await db.decks.where('name').equals(name).first();
+    const deckId = deck?.id ?? (await db.decks.add({ name, createdAt: Date.now() }));
+    let added = 0, updated = 0;
+    for (const w of words) {
+      const termKey = w.term.toLowerCase();
+      const existing = await db.words.where('[deckId+termKey]').equals([deckId, termKey]).first();
+      const content = { term: w.term, termKey, meaning: w.meaning, ipa: w.ipa, pos: w.pos, collocations: w.collocations, examples: w.examples, source: w.source };
+      if (existing) {
+        await db.words.update(existing.id!, {
+          ...content,
+          collocations: w.collocations.length ? w.collocations : existing.collocations,
+          examples: w.examples.length ? w.examples : existing.examples,
+          ipa: w.ipa ?? existing.ipa, pos: w.pos ?? existing.pos, source: w.source ?? existing.source,
+        });
+        updated++;
+      } else {
+        const word: Word = { ...content, deckId, state: 'new', srs: null, nextCollocation: 0, createdAt: Date.now() + added };
+        await db.words.add(word);
+        added++;
+      }
+    }
+    return { added, updated };
+  });
+}
