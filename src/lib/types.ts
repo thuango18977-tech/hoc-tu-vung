@@ -1,0 +1,62 @@
+export type WordState = 'new' | 'remembering' | 'practicing' | 'mastered';
+export type Grade = 1 | 2 | 3 | 4;
+
+export interface Collocation { phrase: string; meaning: string }
+export interface Example { en: string; vi: string }
+
+/** ts-fsrs Card with dates stored as epoch ms. */
+export interface SrsCard {
+  due: number;
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  reps: number;
+  lapses: number;
+  state: number;
+  last_review?: number;
+}
+
+export interface Deck { id?: number; name: string; createdAt: number }
+
+export interface Word {
+  id?: number;
+  deckId: number;
+  term: string;
+  termKey: string; // lowercased term for matching on re-import
+  meaning: string;
+  ipa?: string;
+  pos?: string;
+  collocations: Collocation[];
+  examples: Example[];
+  source?: string;
+  state: WordState;
+  srs: SrsCard | null;
+  nextCollocation: number;
+  createdAt: number;
+}
+
+export interface Attempt {
+  id?: number;
+  wordId: number;
+  phrase: string;
+  mode: 'write' | 'speak';
+  text: string;
+  correct: boolean;
+  at: number;
+  day: string;
+}
+
+export interface ReviewLog { id?: number; wordId: number; grade: Grade; at: number; day: string }
+
+export interface StudyDay { day: string; seconds: number; reviews: number; newWords: number; attempts: number }
+
+export interface Settings {
+  newPerDay: number;
+  maxPractice: number;
+  voiceURI?: string;
+  theme: 'light' | 'dark' | 'system';
+  lastBackupAt?: number;
+}
+
+export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'source'>;
