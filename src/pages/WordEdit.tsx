@@ -5,6 +5,8 @@ import { db } from '../lib/db';
 import { StatePill } from '../components/ui';
 import CollocationSuggest from '../components/CollocationSuggest';
 import RelatedSuggest from '../components/RelatedSuggest';
+import DictionarySuggest from '../components/DictionarySuggest';
+import { toggleMeaning } from '../lib/dictionary';
 import { addPicked } from '../lib/suggest';
 import { addForm, addWord } from '../lib/related';
 import type { Word } from '../lib/types';
@@ -103,6 +105,12 @@ export default function WordEdit() {
           <label style={{ flex: 1 }}>Từ loại<input type="text" value={w.pos ?? ''} onChange={e => set({ pos: e.target.value })} /></label>
         </div>
         <label>Nghĩa<input type="text" value={w.meaning} onChange={e => set({ meaning: e.target.value })} /></label>
+        <DictionarySuggest term={w.term} ipa={w.ipa ?? ''} pos={w.pos ?? ''} meaning={w.meaning} examples={w.examples}
+          autoLoad={!w.meaning.trim() || !w.ipa}
+          onIpa={ipa => pickInto(() => ({ ipa }))}
+          onPos={pos => pickInto(() => ({ pos }))}
+          onToggleMeaning={m => pickInto(x => ({ meaning: toggleMeaning(x.meaning, m) }))}
+          onAddExample={ex => pickInto(x => ({ examples: x.examples.some(e => e.en.trim().toLowerCase() === ex.en.toLowerCase()) ? x.examples : [...x.examples.filter(e => e.en.trim()), ex] }))} />
 
         <h2>Collocation</h2>
         <CollocationSuggest term={w.term} picked={w.collocations.map(c => c.phrase)} autoLoad={w.collocations.every(c => !c.phrase.trim())}

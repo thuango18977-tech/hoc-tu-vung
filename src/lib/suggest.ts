@@ -91,6 +91,19 @@ export async function fetchExample(phrase: string, f: Fetch = fetch): Promise<Ex
   } catch { return null; }
 }
 
+/** Several sentences that contain `word` as a whole word, those with a Vietnamese translation first. */
+export async function fetchSentences(word: string, f: Fetch = fetch, max = 8): Promise<Example[]> {
+  const w = word.trim();
+  if (!w) return [];
+  const url = `https://api.tatoeba.org/unstable/sentences?lang=eng&sort=relevance&limit=20&showtrans=all&q=${encodeURIComponent(`"${w}"`)}`;
+  const j = await getJson(f, url);
+  const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`\\b${esc}\\b`, 'i');
+  const vi = (s: TatoebaSentence) => (s.translations ?? []).flat().find(x => x.lang === 'vie')?.text ?? '';
+  const list: TatoebaSentence[] = (j.data ?? []).filter((s: TatoebaSentence) => re.test(s.text) && s.text.split(/\s+/).length <= 20);
+  return list.map(s => ({ en: s.text, vi: vi(s) })).sort((a, b) => Number(!a.vi) - Number(!b.vi)).slice(0, max);
+}
+
 /** Machine translation English → Vietnamese. Returns '' on failure so the user can type it. */
 export async function translateVi(text: string, f: Fetch = fetch): Promise<string> {
   if (!text.trim()) return '';
