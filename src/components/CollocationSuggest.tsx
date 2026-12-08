@@ -29,7 +29,7 @@ export default function CollocationSuggest({ term, picked, onPick, autoLoad }: P
       const s: Item[] = await fetchSuggestions(term);
       if (id !== run.current) return;
       setItems(s); setStatus('idle');
-      await mapLimit(s, 3, x => fetchExample(x.phrase), (ex, i) => {
+      await mapLimit(s, 5, x => fetchExample(x.phrase), (ex, i) => {
         if (id === run.current) setItems(cur => cur && cur.map((it, j) => j === i ? { ...it, example: ex } : it));
       });
     } catch {

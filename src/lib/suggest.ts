@@ -83,13 +83,11 @@ export async function fetchSuggestions(term: string, f: Fetch = fetch): Promise<
 }
 
 export async function fetchExample(phrase: string, f: Fetch = fetch): Promise<Example | null> {
-  const base = `https://api.tatoeba.org/unstable/sentences?lang=eng&sort=relevance&limit=10&q=${encodeURIComponent(`"${phrase}"`)}`;
+  // One request (Tatoeba can take ~10 s): English sentences with all their translations; pickExample prefers a Vietnamese one.
+  const url = `https://api.tatoeba.org/unstable/sentences?lang=eng&sort=relevance&limit=10&showtrans=all&q=${encodeURIComponent(`"${phrase}"`)}`;
   try {
-    const withVi = await getJson(f, `${base}&showtrans=matching&trans:lang=vie`);
-    const ex = pickExample(phrase, withVi.data ?? []);
-    if (ex) return ex;
-    const any = await getJson(f, base);
-    return pickExample(phrase, any.data ?? []);
+    const j = await getJson(f, url);
+    return pickExample(phrase, j.data ?? []);
   } catch { return null; }
 }
 
