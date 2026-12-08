@@ -12,7 +12,13 @@
       "examples": [
         { "en": "The shaft must be machined to a tight tolerance.", "vi": "Trục phải được gia công với dung sai hẹp." },
         { "en": "All measured parts were within tolerance.", "vi": "Mọi chi tiết đo được đều nằm trong dung sai." }
-      ]
+      ],
+      "forms": [
+        { "word": "tolerate", "pos": "verb", "meaning": "chịu đựng, cho phép" },
+        { "word": "tolerant", "pos": "adj", "meaning": "chịu được" }
+      ],
+      "synonyms": ["allowance", "margin"],
+      "antonyms": ["intolerance"]
     },
     {
       "term": "stress", "meaning": "ứng suất", "ipa": "/stres/", "pos": "noun",

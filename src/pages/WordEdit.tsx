@@ -4,7 +4,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 import { StatePill } from '../components/ui';
 import CollocationSuggest from '../components/CollocationSuggest';
+import RelatedSuggest from '../components/RelatedSuggest';
 import { addPicked } from '../lib/suggest';
+import { addForm, addWord } from '../lib/related';
 import type { Word } from '../lib/types';
 
 const blankWord = (deckId: number): Word => ({
@@ -35,6 +37,17 @@ export default function WordEdit() {
   if (!w || !decks) return null;
 
   const set = (patch: Partial<Word>) => { setW({ ...w, ...patch }); setSaved(false); setErr(''); };
+  /** Applies a picked suggestion to the form, and saves it at once for an existing word. */
+  const pickInto = async (fn: (x: Word) => Partial<Word>) => {
+    setW(cur => cur && { ...cur, ...fn(cur) });
+    if (isNew) { setSaved(false); return; }
+    await db.transaction('rw', db.words, async () => {
+      const stored = await db.words.get(id);
+      if (stored) await db.words.update(id, fn(stored));
+    });
+    setSaved(true);
+  };
+  const forms = w.forms ?? [], synonyms = w.synonyms ?? [], antonyms = w.antonyms ?? [];
   const save = async () => {
     const term = w.term.trim(), meaning = w.meaning.trim(), termKey = term.toLowerCase();
     if (!term || !meaning) { setErr('Cần nhập từ và nghĩa.'); return; }
@@ -49,6 +62,7 @@ export default function WordEdit() {
       ...w, deckId, term, termKey, meaning,
       collocations: w.collocations.filter(c => c.phrase.trim()),
       examples: w.examples.filter(e => e.en.trim()),
+      forms: forms.filter(f => f.word.trim()),
     };
     if (isNew) {
       const newId = await db.words.add({ ...rec, createdAt: Date.now() });
@@ -92,15 +106,7 @@ export default function WordEdit() {
 
         <h2>Collocation</h2>
         <CollocationSuggest term={w.term} picked={w.collocations.map(c => c.phrase)} autoLoad={w.collocations.every(c => !c.phrase.trim())}
-          onPick={async (c, ex) => {
-            setW(cur => cur && { ...cur, ...addPicked(cur, c, ex) });
-            if (isNew) { setSaved(false); return; }
-            await db.transaction('rw', db.words, async () => {
-              const stored = await db.words.get(id);
-              if (stored) await db.words.update(id, addPicked(stored, c, ex));
-            });
-            setSaved(true);
-          }} />
+          onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
         {w.collocations.map((c, i) => (
           <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
             <input type="text" placeholder="cụm tiếng Anh" value={c.phrase} onChange={e => set({ collocations: w.collocations.map((x, j) => j === i ? { ...x, phrase: e.target.value } : x) })} />
@@ -120,6 +126,24 @@ export default function WordEdit() {
         ))}
         <div><button className="btn" onClick={() => set({ examples: [...w.examples, { en: '', vi: '' }] })}>+ Thêm ví dụ</button></div>
 
+        <h2>Word formation, đồng nghĩa, trái nghĩa</h2>
+        <RelatedSuggest term={w.term} forms={forms} synonyms={synonyms} antonyms={antonyms}
+          autoLoad={!forms.length && !synonyms.length && !antonyms.length}
+          onAddForm={f => pickInto(x => ({ forms: addForm(x.forms, f) }))}
+          onAddSynonym={s => pickInto(x => ({ synonyms: addWord(x.synonyms, s) }))}
+          onAddAntonym={a => pickInto(x => ({ antonyms: addWord(x.antonyms, a) }))} />
+        {forms.map((f, i) => (
+          <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
+            <input type="text" placeholder="dạng từ" value={f.word} onChange={e => set({ forms: forms.map((x, j) => j === i ? { ...x, word: e.target.value } : x) })} />
+            <input type="text" placeholder="từ loại" style={{ width: 110 }} value={f.pos} onChange={e => set({ forms: forms.map((x, j) => j === i ? { ...x, pos: e.target.value } : x) })} />
+            <input type="text" placeholder="nghĩa" value={f.meaning} onChange={e => set({ forms: forms.map((x, j) => j === i ? { ...x, meaning: e.target.value } : x) })} />
+            <button className="icon-btn" aria-label="Xóa" onClick={() => set({ forms: forms.filter((_, j) => j !== i) })}>✕</button>
+          </div>
+        ))}
+        <div><button className="btn" onClick={() => set({ forms: [...forms, { word: '', pos: '', meaning: '' }] })}>+ Thêm dạng từ</button></div>
+        <WordList label="Đồng nghĩa" words={synonyms} onChange={v => set({ synonyms: v })} />
+        <WordList label="Trái nghĩa" words={antonyms} onChange={v => set({ antonyms: v })} />
+
         <div className="row spread" style={{ marginTop: 20 }}>
           {isNew ? <span /> : <button className="btn bad" onClick={remove}>Xóa từ</button>}
           <div className="row">{err && <span className="small" style={{ color: 'var(--bad)' }}>{err}</span>}{saved && <span className="muted small">Đã lưu</span>}<button className="btn" onClick={() => nav(-1)}>Quay lại</button><button className="btn primary" onClick={save}>Lưu</button></div>
@@ -137,6 +161,21 @@ export default function WordEdit() {
         )) : <div className="muted">Chưa có câu nào.</div>}
       </div>
       </>}
+    </div>
+  );
+}
+
+function WordList({ label, words, onChange }: { label: string; words: string[]; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState('');
+  const add = () => { const t = text.trim(); if (t) onChange(addWord(words, t)); setText(''); };
+  return (
+    <div>
+      <div className="small"><b>{label}</b></div>
+      <div className="chips">
+        {words.map(x => <span key={x} className="chip on" style={{ opacity: 1 }}>{x}<button className="x" style={{ border: 0, background: 'none', color: 'inherit', cursor: 'pointer' }} aria-label={`Xóa ${x}`} onClick={() => onChange(words.filter(y => y !== x))}>✕</button></span>)}
+        <input type="text" style={{ width: 180, padding: '3px 10px' }} placeholder={`+ thêm ${label.toLowerCase()}`} value={text}
+          onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} onBlur={add} />
+      </div>
     </div>
   );
 }
