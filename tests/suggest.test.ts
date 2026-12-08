@@ -41,9 +41,14 @@ describe('fetchers', () => {
     expect(urls.every(u => u.startsWith('https://api.datamuse.com/'))).toBe(true);
     expect(s[0].phrase).toBe('full load');
   });
-  it('fetchExample falls back to English-only sentences', async () => {
-    const f = (async (u: string) => res({ data: u.includes('trans:lang=vie') ? [] : [{ text: 'He panted under a heavy load.' }] })) as typeof fetch;
-    expect(await fetchExample('heavy load', f)).toEqual({ en: 'He panted under a heavy load.', vi: '' });
+  it('fetchExample uses one request and prefers a Vietnamese translation', async () => {
+    let calls = 0;
+    const f = (async () => { calls++; return res({ data: [
+      { text: 'He panted under a heavy load.', translations: [{ text: 'Il haletait.', lang: 'fra' }] },
+      { text: 'A heavy load.', translations: [{ text: 'Một tải nặng.', lang: 'vie' }] },
+    ] }); }) as typeof fetch;
+    expect(await fetchExample('heavy load', f)).toEqual({ en: 'A heavy load.', vi: 'Một tải nặng.' });
+    expect(calls).toBe(1);
   });
   it('fetchExample returns null on network error', async () => {
     const f = (async () => { throw new Error('offline'); }) as typeof fetch;
