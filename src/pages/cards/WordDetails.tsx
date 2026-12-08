@@ -21,6 +21,20 @@ export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?:
           </ul>
         </div>
       ) : <div className="muted small">Từ này chưa có collocation. Bạn có thể thêm trong mục Bộ từ.</div>}
+      {(word.forms?.length || word.synonyms?.length || word.antonyms?.length) ? (
+        <div>
+          <h2>Word formation</h2>
+          {word.forms?.length ? (
+            <ul className="colls">
+              {word.forms.map((f, i) => (
+                <li key={i}><b>{f.word}</b> <span className="muted small">({f.pos})</span> <Speak text={f.word} />{f.meaning && <span className="muted"> — {f.meaning}</span>}</li>
+              ))}
+            </ul>
+          ) : null}
+          {word.synonyms?.length ? <div><b className="small">Đồng nghĩa:</b> {word.synonyms.join(', ')}</div> : null}
+          {word.antonyms?.length ? <div><b className="small">Trái nghĩa:</b> {word.antonyms.join(', ')}</div> : null}
+        </div>
+      ) : null}
       {word.examples.length > 0 && (
         <div>
           <h2>Ví dụ</h2>

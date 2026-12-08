@@ -3,6 +3,8 @@ export type Grade = 1 | 2 | 3 | 4;
 
 export interface Collocation { phrase: string; meaning: string }
 export interface Example { en: string; vi: string }
+/** A related word form (word formation), e.g. efficient (adj) for efficiency. */
+export interface WordForm { word: string; pos: string; meaning: string }
 
 /** ts-fsrs Card with dates stored as epoch ms. */
 export interface SrsCard {
@@ -29,6 +31,9 @@ export interface Word {
   pos?: string;
   collocations: Collocation[];
   examples: Example[];
+  forms?: WordForm[];
+  synonyms?: string[];
+  antonyms?: string[];
   source?: string;
   state: WordState;
   srs: SrsCard | null;
@@ -59,4 +64,4 @@ export interface Settings {
   lastBackupAt?: number;
 }
 
-export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'source'>;
+export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'forms' | 'synonyms' | 'antonyms' | 'source'>;

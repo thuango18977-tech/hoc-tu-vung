@@ -1,5 +1,5 @@
 import { db } from './db';
-import type { Collocation, Example, ImportWord, Word } from './types';
+import type { Collocation, Example, ImportWord, Word, WordForm } from './types';
 
 const FORMAT_ERROR = 'Không đúng định dạng vocab-v1';
 
@@ -22,7 +22,11 @@ export function parseVocabJson(text: string): { deck: string; words: ImportWord[
     const examples: Example[] = (Array.isArray(w.examples) ? w.examples : [])
       .filter((e: any) => str(e?.en))
       .map((e: any) => ({ en: str(e.en)!, vi: str(e.vi) ?? '' }));
-    words.push({ term, meaning, ipa: str(w.ipa), pos: str(w.pos), collocations, examples, source: str(w.source) });
+    const forms: WordForm[] = (Array.isArray(w.forms) ? w.forms : [])
+      .filter((f: any) => str(f?.word))
+      .map((f: any) => ({ word: str(f.word)!, pos: str(f.pos) ?? '', meaning: str(f.meaning) ?? '' }));
+    const strs = (v: unknown) => (Array.isArray(v) ? v : []).map(str).filter((x): x is string => !!x);
+    words.push({ term, meaning, ipa: str(w.ipa), pos: str(w.pos), collocations, examples, forms, synonyms: strs(w.synonyms), antonyms: strs(w.antonyms), source: str(w.source) });
   }
   return { deck: str(data.deck) ?? 'Bộ từ mới', words };
 }
@@ -50,12 +54,16 @@ export async function importIntoDeck(deckName: string, words: ImportWord[]): Pro
     for (const w of words) {
       const termKey = w.term.toLowerCase();
       const existing = await db.words.where('[deckId+termKey]').equals([deckId, termKey]).first();
-      const content = { term: w.term, termKey, meaning: w.meaning, ipa: w.ipa, pos: w.pos, collocations: w.collocations, examples: w.examples, source: w.source };
+      const content = { term: w.term, termKey, meaning: w.meaning, ipa: w.ipa, pos: w.pos, collocations: w.collocations, examples: w.examples,
+        forms: w.forms ?? [], synonyms: w.synonyms ?? [], antonyms: w.antonyms ?? [], source: w.source };
       if (existing) {
         await db.words.update(existing.id!, {
           ...content,
           collocations: w.collocations.length ? w.collocations : existing.collocations,
           examples: w.examples.length ? w.examples : existing.examples,
+          forms: w.forms?.length ? w.forms : existing.forms,
+          synonyms: w.synonyms?.length ? w.synonyms : existing.synonyms,
+          antonyms: w.antonyms?.length ? w.antonyms : existing.antonyms,
           ipa: w.ipa ?? existing.ipa, pos: w.pos ?? existing.pos, source: w.source ?? existing.source,
         });
         updated++;

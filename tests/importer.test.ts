@@ -66,3 +66,13 @@ describe('raw re-import', () => {
     expect(w.examples).toHaveLength(1);
   });
 });
+
+describe('vocab-v1 word formation', () => {
+  it('parses forms, synonyms and antonyms', () => {
+    const r = parseVocabJson(JSON.stringify({ format: 'vocab-v1', words: [{ term: 'tolerance', meaning: 'dung sai',
+      forms: [{ word: 'tolerate', pos: 'verb', meaning: 'chịu đựng' }, { pos: 'adj' }], synonyms: ['margin', 3, ''], antonyms: ['intolerance'] }] }));
+    expect(r.words[0].forms).toEqual([{ word: 'tolerate', pos: 'verb', meaning: 'chịu đựng' }]);
+    expect(r.words[0].synonyms).toEqual(['margin']);
+    expect(r.words[0].antonyms).toEqual(['intolerance']);
+  });
+});
