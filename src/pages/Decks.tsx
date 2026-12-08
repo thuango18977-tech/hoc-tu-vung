@@ -15,18 +15,28 @@ export default function Decks() {
   const decks = useLiveQuery(() => db.decks.toArray(), []);
   const words = useLiveQuery(() => db.words.toArray(), []);
   if (!decks || !words) return null;
-  if (!decks.length) return <div><h1>Bộ từ</h1><div className="panel">Chưa có bộ từ nào. <Link to="/import">Nhập bộ từ đầu tiên</Link>.</div></div>;
+  if (!decks.length) return <div><h1>Bộ từ</h1><div className="panel">Chưa có bộ từ nào. <Link to="/import">Nhập bộ từ đầu tiên</Link> hoặc <Link to="/word/new">thêm từng từ</Link>.</div></div>;
 
   const query = q.trim().toLowerCase();
   const shown = words.filter(w =>
     (deckId === 'all' || w.deckId === deckId) &&
     (state === 'all' || (state === 'missing' ? w.collocations.length === 0 : w.state === state)) &&
     (!query || w.term.toLowerCase().includes(query) || w.meaning.toLowerCase().includes(query)));
+  const missing = words.filter(w => w.collocations.length === 0 && (deckId === 'all' || w.deckId === deckId)).length;
   const deckName = new Map(decks.map(d => [d.id!, d.name]));
 
   return (
     <div className="stack">
-      <h1>Bộ từ</h1>
+      <div className="row spread">
+        <h1 style={{ margin: 0 }}>Bộ từ</h1>
+        <button className="btn primary" onClick={() => nav(`/word/new${deckId === 'all' ? '' : `?deck=${deckId}`}`)}>+ Thêm từ</button>
+      </div>
+      {missing > 0 && (
+        <div className="warn row spread">
+          <span>{missing} từ{deckId === 'all' ? '' : ' trong bộ này'} chưa có collocation.</span>
+          <Link className="btn primary" to={`/fill${deckId === 'all' ? '' : `?deck=${deckId}`}`}>Chọn collocation gợi ý</Link>
+        </div>
+      )}
       <div className="row">
         {decks.map(d => {
           const ws = words.filter(w => w.deckId === d.id);

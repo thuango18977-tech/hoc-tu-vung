@@ -1,26 +1,61 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 import { StatePill } from '../components/ui';
+import CollocationSuggest from '../components/CollocationSuggest';
+import { addPicked } from '../lib/suggest';
 import type { Word } from '../lib/types';
 
+const blankWord = (deckId: number): Word => ({
+  deckId, term: '', termKey: '', meaning: '', collocations: [], examples: [],
+  state: 'new', srs: null, nextCollocation: 0, createdAt: Date.now(),
+});
+
+
 export default function WordEdit() {
-  const id = Number(useParams().id);
+  const param = useParams().id;
+  const isNew = param === 'new';
+  const id = Number(param);
   const nav = useNavigate();
+  const [search] = useSearchParams();
   const [w, setW] = useState<Word | null>(null);
   const [saved, setSaved] = useState(false);
-  const attempts = useLiveQuery(() => db.attempts.where('wordId').equals(id).reverse().sortBy('at'), [id]);
-  useEffect(() => { db.words.get(id).then(x => setW(x ?? null)); }, [id]);
-  if (!w) return null;
+  const [err, setErr] = useState('');
+  const [newDeck, setNewDeck] = useState('');
+  const decks = useLiveQuery(() => db.decks.toArray(), []);
+  const attempts = useLiveQuery(() => isNew ? [] : db.attempts.where('wordId').equals(id).reverse().sortBy('at'), [id, isNew]);
+  useEffect(() => {
+    if (isNew) setW(blankWord(Number(search.get('deck')) || 0));
+    else db.words.get(id).then(x => setW(x ?? null));
+  }, [id, isNew, search]);
+  useEffect(() => {
+    if (isNew && w && !w.deckId && decks?.length) setW({ ...w, deckId: decks[0].id! });
+  }, [isNew, w, decks]);
+  if (!w || !decks) return null;
 
-  const set = (patch: Partial<Word>) => { setW({ ...w, ...patch }); setSaved(false); };
+  const set = (patch: Partial<Word>) => { setW({ ...w, ...patch }); setSaved(false); setErr(''); };
   const save = async () => {
-    await db.words.put({
-      ...w, term: w.term.trim(), termKey: w.term.trim().toLowerCase(), meaning: w.meaning.trim(),
+    const term = w.term.trim(), meaning = w.meaning.trim(), termKey = term.toLowerCase();
+    if (!term || !meaning) { setErr('Cần nhập từ và nghĩa.'); return; }
+    let deckId = w.deckId;
+    if (isNew && (deckId === -1 || !deckId)) {
+      const name = newDeck.trim() || 'Bộ từ của tôi';
+      deckId = (await db.decks.where('name').equals(name).first())?.id ?? await db.decks.add({ name, createdAt: Date.now() });
+    }
+    const dup = await db.words.where('[deckId+termKey]').equals([deckId, termKey]).first();
+    if (dup && dup.id !== w.id) { setErr(`Bộ này đã có từ "${dup.term}".`); return; }
+    const rec: Word = {
+      ...w, deckId, term, termKey, meaning,
       collocations: w.collocations.filter(c => c.phrase.trim()),
       examples: w.examples.filter(e => e.en.trim()),
-    });
+    };
+    if (isNew) {
+      const newId = await db.words.add({ ...rec, createdAt: Date.now() });
+      nav(`/word/${newId}`, { replace: true });
+    } else {
+      await db.words.put(rec);
+    }
     setSaved(true);
   };
   const remove = async () => {
@@ -35,16 +70,37 @@ export default function WordEdit() {
 
   return (
     <div className="stack">
-      <div className="row spread"><h1 style={{ margin: 0 }}>Sửa từ</h1><StatePill state={w.state} /></div>
+      <div className="row spread"><h1 style={{ margin: 0 }}>{isNew ? 'Thêm từ mới' : 'Sửa từ'}</h1>{!isNew && <StatePill state={w.state} />}</div>
       <div className="panel stack">
+        {isNew && (
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <label style={{ flex: 1 }}>Vào bộ
+              <select value={w.deckId || -1} onChange={e => set({ deckId: Number(e.target.value) })}>
+                {decks.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                <option value={-1}>+ Bộ mới…</option>
+              </select>
+            </label>
+            {(w.deckId === -1 || !w.deckId) && <label style={{ flex: 1 }}>Tên bộ mới<input type="text" value={newDeck} placeholder="Bộ từ của tôi" onChange={e => setNewDeck(e.target.value)} /></label>}
+          </div>
+        )}
         <div className="row" style={{ flexWrap: 'nowrap' }}>
-          <label style={{ flex: 2 }}>Từ<input type="text" value={w.term} onChange={e => set({ term: e.target.value })} /></label>
+          <label style={{ flex: 2 }}>Từ<input type="text" autoFocus={isNew} value={w.term} onChange={e => set({ term: e.target.value })} /></label>
           <label style={{ flex: 1 }}>IPA<input type="text" value={w.ipa ?? ''} onChange={e => set({ ipa: e.target.value })} /></label>
           <label style={{ flex: 1 }}>Từ loại<input type="text" value={w.pos ?? ''} onChange={e => set({ pos: e.target.value })} /></label>
         </div>
         <label>Nghĩa<input type="text" value={w.meaning} onChange={e => set({ meaning: e.target.value })} /></label>
 
         <h2>Collocation</h2>
+        <CollocationSuggest term={w.term} picked={w.collocations.map(c => c.phrase)} autoLoad={w.collocations.every(c => !c.phrase.trim())}
+          onPick={async (c, ex) => {
+            setW(cur => cur && { ...cur, ...addPicked(cur, c, ex) });
+            if (isNew) { setSaved(false); return; }
+            await db.transaction('rw', db.words, async () => {
+              const stored = await db.words.get(id);
+              if (stored) await db.words.update(id, addPicked(stored, c, ex));
+            });
+            setSaved(true);
+          }} />
         {w.collocations.map((c, i) => (
           <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
             <input type="text" placeholder="cụm tiếng Anh" value={c.phrase} onChange={e => set({ collocations: w.collocations.map((x, j) => j === i ? { ...x, phrase: e.target.value } : x) })} />
@@ -65,11 +121,12 @@ export default function WordEdit() {
         <div><button className="btn" onClick={() => set({ examples: [...w.examples, { en: '', vi: '' }] })}>+ Thêm ví dụ</button></div>
 
         <div className="row spread" style={{ marginTop: 20 }}>
-          <button className="btn bad" onClick={remove}>Xóa từ</button>
-          <div className="row">{saved && <span className="muted small">Đã lưu</span>}<button className="btn" onClick={() => nav(-1)}>Quay lại</button><button className="btn primary" onClick={save}>Lưu</button></div>
+          {isNew ? <span /> : <button className="btn bad" onClick={remove}>Xóa từ</button>}
+          <div className="row">{err && <span className="small" style={{ color: 'var(--bad)' }}>{err}</span>}{saved && <span className="muted small">Đã lưu</span>}<button className="btn" onClick={() => nav(-1)}>Quay lại</button><button className="btn primary" onClick={save}>Lưu</button></div>
         </div>
       </div>
 
+      {!isNew && <>
       <h2>Câu bạn đã tự đặt</h2>
       <div className="panel">
         {attempts?.length ? attempts.map(a => (
@@ -79,6 +136,7 @@ export default function WordEdit() {
           </div>
         )) : <div className="muted">Chưa có câu nào.</div>}
       </div>
+      </>}
     </div>
   );
 }
