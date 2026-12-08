@@ -7,6 +7,7 @@ import SessionPage from './pages/Session';
 import Decks from './pages/Decks';
 import WordEdit from './pages/WordEdit';
 import Import from './pages/Import';
+import FillCollocations from './pages/FillCollocations';
 import Stats from './pages/Stats';
 import SettingsPage from './pages/Settings';
 
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/decks" element={<Decks />} />
           <Route path="/word/:id" element={<WordEdit />} />
           <Route path="/import" element={<Import />} />
+          <Route path="/fill" element={<FillCollocations />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>

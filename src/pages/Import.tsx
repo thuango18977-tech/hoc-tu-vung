@@ -11,6 +11,7 @@ export default function Import() {
   const [paste, setPaste] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState('');
+  const [missing, setMissing] = useState(0);
 
   const show = (p: Preview) => { setPreview(p); setDeck(p.deck); setError(''); setResult(''); };
 
@@ -30,14 +31,15 @@ export default function Import() {
   const doImport = async () => {
     if (!preview) return;
     const r = await importIntoDeck(deck, preview.words);
+    setMissing(preview.words.filter(w => !w.collocations.length).length);
     setResult(`Đã thêm ${r.added} từ mới, cập nhật ${r.updated} từ vào bộ "${deck.trim() || 'Bộ từ mới'}".`);
     setPreview(null); setPaste('');
   };
 
   return (
     <div className="stack">
-      <h1>Nhập từ vựng</h1>
-      {result && <div className="panel" style={{ borderColor: 'var(--good)' }}>{result} <Link to="/">Học ngay</Link></div>}
+      <div className="row spread"><h1 style={{ margin: 0 }}>Nhập từ vựng</h1><Link className="btn" to="/word/new">+ Thêm từng từ</Link></div>
+      {result && <div className="panel" style={{ borderColor: 'var(--good)' }}>{result} {missing > 0 ? <><Link to="/fill">Chọn collocation gợi ý cho {missing} từ</Link> · </> : null}<Link to="/">Học ngay</Link></div>}
       <div className="panel stack">
         <div><b>Cách 1: File từ Claude</b> <span className="muted small">(file .json có collocation và ví dụ)</span></div>
         <div className="row">
@@ -46,7 +48,7 @@ export default function Import() {
         </div>
       </div>
       <div className="panel stack">
-        <div><b>Cách 2: Dán văn bản Export của Quizlet</b> <span className="muted small">(chỉ có từ và nghĩa; collocation bổ sung sau)</span></div>
+        <div><b>Cách 2: Dán văn bản Export của Quizlet</b> <span className="muted small">(chỉ có từ và nghĩa; sau khi nhập, web sẽ gợi ý collocation để bạn chọn)</span></div>
         <textarea value={paste} onChange={e => setPaste(e.target.value)} placeholder={'tolerance\tdung sai\nstiffness\tđộ cứng'} />
         <div><button className="btn" disabled={!paste.trim()} onClick={fromPaste}>Xem trước</button></div>
       </div>
