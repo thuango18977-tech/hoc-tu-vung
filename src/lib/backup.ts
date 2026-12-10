@@ -1,6 +1,6 @@
 import { db, saveSettings } from './db';
 
-const TABLES = ['decks', 'words', 'attempts', 'reviews', 'studyDays', 'meta'] as const;
+const TABLES = ['decks', 'words', 'attempts', 'reviews', 'studyDays', 'meta', 'folders'] as const;
 const FORMAT = 'vocab-backup-v1';
 
 export async function exportAll(): Promise<string> {

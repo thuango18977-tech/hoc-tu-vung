@@ -28,6 +28,7 @@ export default function WordEdit() {
   const [err, setErr] = useState('');
   const [newDeck, setNewDeck] = useState('');
   const decks = useLiveQuery(() => db.decks.toArray(), []);
+  const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
   const attempts = useLiveQuery(() => isNew ? [] : db.attempts.where('wordId').equals(id).reverse().sortBy('at'), [id, isNew]);
   useEffect(() => {
     if (isNew) setW(blankWord(Number(search.get('deck')) || 0));
@@ -111,6 +112,22 @@ export default function WordEdit() {
           onPos={pos => pickInto(() => ({ pos }))}
           onToggleMeaning={m => pickInto(x => ({ meaning: toggleMeaning(x.meaning, m) }))}
           onAddExample={ex => pickInto(x => ({ examples: x.examples.some(e => e.en.trim().toLowerCase() === ex.en.toLowerCase()) ? x.examples : [...x.examples.filter(e => e.en.trim()), ex] }))} />
+        {folders && folders.length > 0 && (
+          <div>
+            <div className="small"><b>Thư mục</b> <span className="muted">(bấm để thêm/bỏ)</span></div>
+            <div className="chips">
+              {folders.map(f => {
+                const on = (w.folderIds ?? []).includes(f.id!);
+                return (
+                  <button key={f.id} className={`chip ${on ? 'on' : ''}`} style={{ opacity: 1 }} aria-pressed={on}
+                    onClick={() => pickInto(x => ({ folderIds: on ? (x.folderIds ?? []).filter(i => i !== f.id) : [...(x.folderIds ?? []), f.id!] }))}>
+                    📁 {f.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <h2>Collocation</h2>
         <CollocationSuggest term={w.term} picked={w.collocations.map(c => c.phrase)} autoLoad={w.collocations.every(c => !c.phrase.trim())}

@@ -1,0 +1,62 @@
+import { db } from './db';
+import type { Folder } from './types';
+
+function cleanName(name: string): string {
+  const n = name.trim().replace(/\s+/g, ' ');
+  if (!n) throw new Error('Tên thư mục không được để trống');
+  return n;
+}
+
+async function assertUnique(name: string, exceptId?: number) {
+  const all = await db.folders.toArray();
+  if (all.some(f => f.id !== exceptId && f.name.toLowerCase() === name.toLowerCase())) throw new Error(`Đã có thư mục "${name}"`);
+}
+
+export async function createFolder(name: string, now = Date.now()): Promise<number> {
+  const n = cleanName(name);
+  return db.transaction('rw', db.folders, async () => {
+    await assertUnique(n);
+    return db.folders.add({ name: n, createdAt: now });
+  });
+}
+
+export async function renameFolder(id: number, name: string): Promise<void> {
+  const n = cleanName(name);
+  await db.transaction('rw', db.folders, async () => {
+    await assertUnique(n, id);
+    await db.folders.update(id, { name: n });
+  });
+}
+
+/** Deletes the folder only; its words stay in their decks. */
+export async function deleteFolder(id: number): Promise<void> {
+  await db.transaction('rw', db.folders, db.words, async () => {
+    await db.words.where('folderIds').equals(id).modify(w => { w.folderIds = (w.folderIds ?? []).filter(x => x !== id); });
+    await db.folders.delete(id);
+  });
+}
+
+export async function addToFolder(folderId: number, wordIds: number[]): Promise<void> {
+  await db.words.where('id').anyOf(wordIds).modify(w => {
+    const ids = w.folderIds ?? [];
+    if (!ids.includes(folderId)) w.folderIds = [...ids, folderId];
+  });
+}
+
+export async function removeFromFolder(folderId: number, wordIds: number[]): Promise<void> {
+  await db.words.where('id').anyOf(wordIds).modify(w => { w.folderIds = (w.folderIds ?? []).filter(x => x !== folderId); });
+}
+
+/** Finds folders by name (case-insensitive), creating the missing ones. Call inside a transaction that includes db.folders. */
+export async function folderIdsByName(names: string[], now = Date.now()): Promise<number[]> {
+  const all: Folder[] = await db.folders.toArray();
+  const out: number[] = [];
+  for (const raw of names) {
+    const n = raw.trim().replace(/\s+/g, ' ');
+    if (!n) continue;
+    let f = all.find(x => x.name.toLowerCase() === n.toLowerCase());
+    if (!f) { f = { id: await db.folders.add({ name: n, createdAt: now }), name: n, createdAt: now }; all.push(f); }
+    if (!out.includes(f.id!)) out.push(f.id!);
+  }
+  return out;
+}

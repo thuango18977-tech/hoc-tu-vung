@@ -5,6 +5,9 @@ import { getSettings } from './lib/db';
 import Today from './pages/Today';
 import SessionPage from './pages/Session';
 import Decks from './pages/Decks';
+import Folders from './pages/Folders';
+import FolderView from './pages/FolderView';
+import Drill from './pages/Drill';
 import WordEdit from './pages/WordEdit';
 import Import from './pages/Import';
 import FillCollocations from './pages/FillCollocations';
@@ -33,6 +36,8 @@ export default function App() {
       <nav className="nav">
         <div className="brand">Học từ vựng</div>
         <NavLink to="/" end>Hôm nay</NavLink>
+        <NavLink to="/drill">Luyện tập</NavLink>
+        <NavLink to="/folders">Thư mục</NavLink>
         <NavLink to="/decks">Bộ từ</NavLink>
         <NavLink to="/import">Nhập</NavLink>
         <NavLink to="/stats">Thống kê</NavLink>
@@ -43,6 +48,9 @@ export default function App() {
           <Route path="/" element={<Today />} />
           <Route path="/session" element={<SessionPage />} />
           <Route path="/decks" element={<Decks />} />
+          <Route path="/folders" element={<Folders />} />
+          <Route path="/folders/:id" element={<FolderView />} />
+          <Route path="/drill" element={<Drill />} />
           <Route path="/word/:id" element={<WordEdit />} />
           <Route path="/import" element={<Import />} />
           <Route path="/fill" element={<FillCollocations />} />

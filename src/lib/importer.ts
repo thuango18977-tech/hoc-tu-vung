@@ -1,4 +1,5 @@
 import { db } from './db';
+import { folderIdsByName } from './folders';
 import type { Collocation, Example, ImportWord, Word, WordForm } from './types';
 
 const FORMAT_ERROR = 'Không đúng định dạng vocab-v1';
@@ -26,7 +27,9 @@ export function parseVocabJson(text: string): { deck: string; words: ImportWord[
       .filter((f: any) => str(f?.word))
       .map((f: any) => ({ word: str(f.word)!, pos: str(f.pos) ?? '', meaning: str(f.meaning) ?? '' }));
     const strs = (v: unknown) => (Array.isArray(v) ? v : []).map(str).filter((x): x is string => !!x);
-    words.push({ term, meaning, ipa: str(w.ipa), pos: str(w.pos), collocations, examples, forms, synonyms: strs(w.synonyms), antonyms: strs(w.antonyms), source: str(w.source) });
+    const folders = [...new Set([...strs(w.folders), ...(str(data.folder) ? [str(data.folder)!] : [])])];
+    words.push({ term, meaning, ipa: str(w.ipa), pos: str(w.pos), collocations, examples, forms, synonyms: strs(w.synonyms), antonyms: strs(w.antonyms), source: str(w.source),
+      ...(folders.length ? { folders } : {}) });
   }
   return { deck: str(data.deck) ?? 'Bộ từ mới', words };
 }
@@ -47,13 +50,15 @@ export function parseQuizletText(text: string): { words: ImportWord[]; errors: {
 
 export async function importIntoDeck(deckName: string, words: ImportWord[]): Promise<{ added: number; updated: number }> {
   const name = deckName.trim() || 'Bộ từ mới';
-  return db.transaction('rw', db.decks, db.words, async () => {
+  return db.transaction('rw', db.decks, db.words, db.folders, async () => {
     let deck = await db.decks.where('name').equals(name).first();
     const deckId = deck?.id ?? (await db.decks.add({ name, createdAt: Date.now() }));
     let added = 0, updated = 0;
     for (const w of words) {
       const termKey = w.term.toLowerCase();
       const existing = await db.words.where('[deckId+termKey]').equals([deckId, termKey]).first();
+      const fids = w.folders?.length ? await folderIdsByName(w.folders) : [];
+      const folderIds = [...new Set([...(existing?.folderIds ?? []), ...fids])];
       const content = { term: w.term, termKey, meaning: w.meaning, ipa: w.ipa, pos: w.pos, collocations: w.collocations, examples: w.examples,
         forms: w.forms ?? [], synonyms: w.synonyms ?? [], antonyms: w.antonyms ?? [], source: w.source };
       if (existing) {
@@ -65,10 +70,11 @@ export async function importIntoDeck(deckName: string, words: ImportWord[]): Pro
           synonyms: w.synonyms?.length ? w.synonyms : existing.synonyms,
           antonyms: w.antonyms?.length ? w.antonyms : existing.antonyms,
           ipa: w.ipa ?? existing.ipa, pos: w.pos ?? existing.pos, source: w.source ?? existing.source,
+          folderIds,
         });
         updated++;
       } else {
-        const word: Word = { ...content, deckId, state: 'new', srs: null, nextCollocation: 0, createdAt: Date.now() + added };
+        const word: Word = { ...content, folderIds, deckId, state: 'new', srs: null, nextCollocation: 0, createdAt: Date.now() + added };
         await db.words.add(word);
         added++;
       }

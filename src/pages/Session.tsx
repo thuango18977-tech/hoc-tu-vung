@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { loadSession } from '../lib/actions';
 import { useActiveTimer } from '../hooks/useActiveTimer';
 import type { Word } from '../lib/types';
@@ -14,14 +14,17 @@ export default function SessionPage() {
   const nav = useNavigate();
   const [queue, setQueue] = useState<Item[] | null>(null);
   const [done, setDone] = useState(0);
+  const folderParam = useSearchParams()[0].get('folder');
+  const folderId = folderParam ? Number(folderParam) : undefined;
+  const back = folderId !== undefined ? `/folders/${folderId}` : '/';
 
   useEffect(() => {
-    loadSession().then(s => setQueue([
+    loadSession(Date.now(), folderId).then(s => setQueue([
       ...s.reviews.map(w => ({ kind: 'review' as const, word: w, key: 'r' + w.id })),
       ...s.practice.map(w => ({ kind: 'practice' as const, word: w, key: 'p' + w.id })),
       ...s.fresh.map(w => ({ kind: 'learn' as const, word: w, key: 'l' + w.id })),
     ]));
-  }, []);
+  }, [folderId]);
 
   if (!queue) return null;
   const total = done + queue.length;
@@ -36,8 +39,8 @@ export default function SessionPage() {
     return (
       <div className="panel card" style={{ alignItems: 'center', textAlign: 'center' }}>
         <div className="term">Hoàn thành! 🎉</div>
-        <p className="muted">Bạn đã xong {done} mục trong buổi học này.</p>
-        <button className="btn primary" onClick={() => nav('/')}>Về trang Hôm nay</button>
+        <p className="muted">{done ? `Bạn đã xong ${done} mục trong buổi học này.` : 'Lúc này không có từ nào cần ôn hay học mới.'}</p>
+        <button className="btn primary" onClick={() => nav(back)}>{folderId !== undefined ? 'Về thư mục' : 'Về trang Hôm nay'}</button>
       </div>
     );
   }
@@ -47,7 +50,7 @@ export default function SessionPage() {
     <div>
       <div className="row spread small muted" style={{ marginBottom: 8 }}>
         <span>{label}</span>
-        <span>{done}/{total} · <a href="#/" onClick={e => { e.preventDefault(); nav('/'); }}>Dừng</a></span>
+        <span>{done}/{total} · <a href="#/" onClick={e => { e.preventDefault(); nav(back); }}>Dừng</a></span>
       </div>
       <div className="progress"><div style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
       {cur.kind === 'review' && <ReviewCard key={cur.key + done} word={cur.word} onDone={(w, again) => next(again ? { ...cur, word: w, key: cur.key + 'x' } : undefined)} />}
