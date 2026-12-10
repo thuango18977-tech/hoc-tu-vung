@@ -46,6 +46,9 @@ export interface Word {
   level?: CefrLevel | null;
   /** True when the user (or an imported file) set the level; automatic lookup then leaves it alone. */
   levelManual?: boolean;
+  /** Times the word was missed in listening/speaking practice, and when last. Missing on older records = 0. */
+  missCount?: number;
+  lastMissAt?: number;
   source?: string;
   state: WordState;
   srs: SrsCard | null;
