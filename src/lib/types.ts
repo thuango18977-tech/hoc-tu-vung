@@ -38,6 +38,8 @@ export interface Word {
   synonyms?: string[];
   antonyms?: string[];
   folderIds?: number[];
+  /** Marked with a star in the word list. Missing on older records = not starred. */
+  starred?: boolean;
   source?: string;
   state: WordState;
   srs: SrsCard | null;
