@@ -1,6 +1,7 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { PwaStatus } from './components/Pwa';
 import { migrateVocabulary1 } from './lib/folders';
 import { db, getSettings } from './lib/db';
 import { fillMissingLevels } from './lib/cefr';
@@ -38,6 +39,38 @@ function useCefrLevels() {
   useEffect(() => { if (pending) fillMissingLevels().catch(() => {}); }, [pending]);
 }
 
+const NAV: [string, string, string][] = [
+  ['/', 'Hôm nay', '🏠'], ['/drill', 'Luyện tập', '🎯'], ['/folders', 'Thư mục', '📁'], ['/decks', 'Bộ từ', '📚'],
+  ['/grammar', 'Ngữ pháp', '✍️'], ['/import', 'Nhập', '📥'], ['/stats', 'Thống kê', '📊'], ['/settings', 'Cài đặt', '⚙️'],
+];
+const TAB_COUNT = 4;
+
+/** Bottom tab bar on small screens: the first four pages, the rest under "Thêm". */
+function MobileNav() {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  const more = NAV.slice(TAB_COUNT);
+  const moreActive = more.some(([to]) => pathname.startsWith(to));
+  return (
+    <>
+      {open && <div className="more-sheet-backdrop" onClick={() => setOpen(false)}>
+        <div className="more-sheet" onClick={e => e.stopPropagation()}>
+          {more.map(([to, label, icon]) => <NavLink key={to} to={to}><span className="tab-icon">{icon}</span>{label}</NavLink>)}
+        </div>
+      </div>}
+      <nav className="tabbar">
+        {NAV.slice(0, TAB_COUNT).map(([to, label, icon]) => (
+          <NavLink key={to} to={to} end={to === '/'}><span className="tab-icon">{icon}</span><span>{label}</span></NavLink>
+        ))}
+        <button className={moreActive || open ? 'active' : ''} onClick={() => setOpen(o => !o)}>
+          <span className="tab-icon">☰</span><span>Thêm</span>
+        </button>
+      </nav>
+    </>
+  );
+}
+
 export default function App() {
   useTheme();
   useEffect(() => { migrateVocabulary1().catch(e => console.error('Vocabulary 1 migration failed', e)); }, []);
@@ -46,15 +79,9 @@ export default function App() {
     <div className="app">
       <nav className="nav">
         <div className="brand">Học từ vựng</div>
-        <NavLink to="/" end>Hôm nay</NavLink>
-        <NavLink to="/drill">Luyện tập</NavLink>
-        <NavLink to="/grammar">Ngữ pháp</NavLink>
-        <NavLink to="/folders">Thư mục</NavLink>
-        <NavLink to="/decks">Bộ từ</NavLink>
-        <NavLink to="/import">Nhập</NavLink>
-        <NavLink to="/stats">Thống kê</NavLink>
-        <NavLink to="/settings">Cài đặt</NavLink>
+        {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
       </nav>
+      <MobileNav />
       <main className="main"><div className="content">
         <Routes>
           <Route path="/" element={<Today />} />
@@ -71,6 +98,7 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </div></main>
+      <PwaStatus />
     </div>
   );
 }
