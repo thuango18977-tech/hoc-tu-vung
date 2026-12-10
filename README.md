@@ -9,3 +9,4 @@ Dữ liệu chỉ lưu trong trình duyệt (IndexedDB); dùng Cài đặt → S
 
 Định dạng file nhập `vocab-v1`: xem `public/sample-vocab.json`.
 Mỗi từ có thể có thêm `"folders": ["Tên thư mục", ...]` để tự xếp vào thư mục chủ đề; trường `"folder"` ở cấp ngoài cùng xếp mọi từ trong file vào một thư mục. Thư mục chưa có sẽ được tạo.
+Trường `"level": "B1"` (A1–C2) đặt sẵn cấp độ CEFR cho từ; nếu bỏ trống, ứng dụng tự tra cấp từ dữ liệu đóng gói (CEFR-J + Octanove, xem `src/data/CEFR-SOURCES.md`). Cấp tự tra có thể sửa ở trang sửa từ.

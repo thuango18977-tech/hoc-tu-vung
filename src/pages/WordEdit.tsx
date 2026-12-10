@@ -9,7 +9,8 @@ import DictionarySuggest from '../components/DictionarySuggest';
 import { toggleMeaning } from '../lib/dictionary';
 import { addPicked } from '../lib/suggest';
 import { addForm, addWord } from '../lib/related';
-import type { Word } from '../lib/types';
+import { LEVELS, levelFor } from '../lib/cefr';
+import type { CefrLevel, Word } from '../lib/types';
 
 const blankWord = (deckId: number): Word => ({
   deckId, term: '', termKey: '', meaning: '', collocations: [], examples: [],
@@ -27,6 +28,7 @@ export default function WordEdit() {
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState('');
   const [newDeck, setNewDeck] = useState('');
+  const [autoLv, setAutoLv] = useState<CefrLevel | null | undefined>(undefined);
   const decks = useLiveQuery(() => db.decks.toArray(), []);
   const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
   const attempts = useLiveQuery(() => isNew ? [] : db.attempts.where('wordId').equals(id).reverse().sortBy('at'), [id, isNew]);
@@ -37,6 +39,12 @@ export default function WordEdit() {
   useEffect(() => {
     if (isNew && w && !w.deckId && decks?.length) setW({ ...w, deckId: decks[0].id! });
   }, [isNew, w, decks]);
+  const lookTerm = w?.term ?? '', lookPos = w?.pos ?? '';
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => levelFor(lookTerm, lookPos).then(l => { if (live) setAutoLv(l); }).catch(() => {}), 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [lookTerm, lookPos]);
   if (!w || !decks) return null;
 
   const set = (patch: Partial<Word>) => { setW({ ...w, ...patch }); setSaved(false); setErr(''); };
@@ -66,6 +74,7 @@ export default function WordEdit() {
       collocations: w.collocations.filter(c => c.phrase.trim()),
       examples: w.examples.filter(e => e.en.trim()),
       forms: forms.filter(f => f.word.trim()),
+      ...(w.levelManual ? {} : { level: await levelFor(term, w.pos), levelManual: false }),
     };
     if (isNew) {
       const newId = await db.words.add({ ...rec, createdAt: Date.now() });
@@ -104,6 +113,14 @@ export default function WordEdit() {
           <label style={{ flex: 2 }}>Từ<input type="text" autoFocus={isNew} value={w.term} onChange={e => set({ term: e.target.value })} /></label>
           <label style={{ flex: 1 }}>IPA<input type="text" value={w.ipa ?? ''} onChange={e => set({ ipa: e.target.value })} /></label>
           <label style={{ flex: 1 }}>Từ loại<input type="text" value={w.pos ?? ''} onChange={e => set({ pos: e.target.value })} /></label>
+          <label style={{ flex: 1 }}>Cấp độ CEFR
+            <select value={w.levelManual ? (w.level ?? 'none') : 'auto'}
+              onChange={e => { const v = e.target.value; set(v === 'auto' ? { levelManual: false, level: autoLv ?? null } : { levelManual: true, level: v === 'none' ? null : v as CefrLevel }); }}>
+              <option value="auto">Tự động{autoLv === undefined ? '' : `: ${autoLv ?? 'không rõ'}`}</option>
+              {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
+              <option value="none">Không rõ</option>
+            </select>
+          </label>
         </div>
         <label>Nghĩa<input type="text" value={w.meaning} onChange={e => set({ meaning: e.target.value })} /></label>
         <DictionarySuggest term={w.term} ipa={w.ipa ?? ''} pos={w.pos ?? ''} meaning={w.meaning} examples={w.examples}

@@ -1,5 +1,6 @@
 import { db } from './db';
 import { folderIdsByName } from './folders';
+import { isLevel } from './cefr';
 import type { Collocation, Example, ImportWord, Word, WordForm } from './types';
 
 const FORMAT_ERROR = 'Không đúng định dạng vocab-v1';
@@ -28,8 +29,9 @@ export function parseVocabJson(text: string): { deck: string; words: ImportWord[
       .map((f: any) => ({ word: str(f.word)!, pos: str(f.pos) ?? '', meaning: str(f.meaning) ?? '' }));
     const strs = (v: unknown) => (Array.isArray(v) ? v : []).map(str).filter((x): x is string => !!x);
     const folders = [...new Set([...strs(w.folders), ...(str(data.folder) ? [str(data.folder)!] : [])])];
+    const level = str(w.level)?.toUpperCase();
     words.push({ term, meaning, ipa: str(w.ipa), pos: str(w.pos), collocations, examples, forms, synonyms: strs(w.synonyms), antonyms: strs(w.antonyms), source: str(w.source),
-      ...(folders.length ? { folders } : {}) });
+      ...(folders.length ? { folders } : {}), ...(isLevel(level) ? { level } : {}) });
   }
   return { deck: str(data.deck) ?? 'Bộ từ mới', words };
 }
@@ -60,7 +62,9 @@ export async function importIntoDeck(deckName: string, words: ImportWord[]): Pro
       const fids = w.folders?.length ? await folderIdsByName(w.folders) : [];
       const folderIds = [...new Set([...(existing?.folderIds ?? []), ...fids])];
       const content = { term: w.term, termKey, meaning: w.meaning, ipa: w.ipa, pos: w.pos, collocations: w.collocations, examples: w.examples,
-        forms: w.forms ?? [], synonyms: w.synonyms ?? [], antonyms: w.antonyms ?? [], source: w.source };
+        forms: w.forms ?? [], synonyms: w.synonyms ?? [], antonyms: w.antonyms ?? [], source: w.source,
+        // A level given in the file counts as chosen; without one the app looks it up (see fillMissingLevels).
+        ...(w.level ? { level: w.level, levelManual: true } : {}) };
       if (existing) {
         await db.words.update(existing.id!, {
           ...content,
