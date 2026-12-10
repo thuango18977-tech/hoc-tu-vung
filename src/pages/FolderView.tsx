@@ -9,6 +9,8 @@ import DrillRunner, { loadSetup, saveSetup, SetupOptions, type DrillSetup } from
 import ModeGrid, { type StudyMode } from './drill/ModeGrid';
 import GrammarPractice from './grammar/GrammarPractice';
 import SentenceRunner from './listen/SentenceRunner';
+import ReadingPractice from './reading/ReadingPractice';
+import DialoguePractice from './dialogue/DialoguePractice';
 import { DictationCard, SpeakingCard } from './listen/SentenceCards';
 
 const isMode = (m: string | null): m is DrillMode => !!m && m in MODE_LABEL;
@@ -42,6 +44,24 @@ export default function FolderView() {
       <div className="stack">
         <div className="small">{back}</div>
         <GrammarPractice words={inFolder} title={`Ngữ pháp · ${folder.name}`} />
+      </div>
+    );
+  }
+
+  if (mode === 'reading' && inFolder.length) {
+    return (
+      <div className="stack">
+        <div className="small">{back}</div>
+        <ReadingPractice words={inFolder} pool={inFolder.length >= 4 ? inFolder : words} title={`Đọc hiểu · ${folder.name}`} onExit={() => setParams({})} />
+      </div>
+    );
+  }
+
+  if (mode === 'talk' && inFolder.length) {
+    return (
+      <div className="stack">
+        <div className="small">{back}</div>
+        <DialoguePractice words={inFolder} title={`Hội thoại · ${folder.name}`} onExit={() => setParams({})} />
       </div>
     );
   }

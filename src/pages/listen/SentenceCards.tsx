@@ -85,7 +85,7 @@ export function DictationCard({ item, onDone }: { item: SentenceItem; onDone: Do
 }
 
 /** Mic button that hears one utterance; falls back to self-check when the browser or the mic says no. */
-function useMic(onHeard: (t: string) => void) {
+export function useMic(onHeard: (t: string) => void) {
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState('');
   const [noMic, setNoMic] = useState(() => !isRecognitionSupported());
@@ -102,9 +102,9 @@ function useMic(onHeard: (t: string) => void) {
   return { listening, notice, noMic, listen };
 }
 
-const NO_MIC_TEXT = 'Trình duyệt này không nhận được giọng nói (hãy dùng Chrome hoặc Edge và cho phép micro). Bạn vẫn có thể nói to rồi tự chấm.';
+export const NO_MIC_TEXT = 'Trình duyệt này không nhận được giọng nói (hãy dùng Chrome hoặc Edge và cho phép micro). Bạn vẫn có thể nói to rồi tự chấm.';
 
-function MicButton({ listening, listen, label }: { listening: boolean; listen: () => void; label: string }) {
+export function MicButton({ listening, listen, label }: { listening: boolean; listen: () => void; label: string }) {
   return (
     <div className="row" style={{ justifyContent: 'center', flexDirection: 'column', padding: 8 }}>
       <button className={`btn mic ${listening ? 'on' : ''}`} onClick={listen} aria-label="Bật micro">🎤</button>
