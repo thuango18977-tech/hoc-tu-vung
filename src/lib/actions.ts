@@ -60,13 +60,15 @@ export async function toggleStar(id: number): Promise<boolean> {
  * schedule but not due yet, moves its next review to now so it comes up in today's review.
  * The interval and stability stay as they are; the real grade is given in that review.
  * New words (not learned yet) only get the count.
+ * pullDue: false only counts the miss (free practice on Luyện tập, which leaves the SRS schedule alone).
  */
-export async function markMissed(id: number, now = Date.now()): Promise<Word | undefined> {
+export async function markMissed(id: number, now = Date.now(), opts: { pullDue?: boolean } = {}): Promise<Word | undefined> {
+  const pullDue = opts.pullDue ?? true;
   return db.transaction('rw', db.words, async () => {
     const w = await db.words.get(id);
     if (!w) return undefined;
     const next: Word = { ...w, missCount: (w.missCount ?? 0) + 1, lastMissAt: now };
-    if (w.srs && w.state !== 'new' && w.srs.due > now) next.srs = { ...w.srs, due: now };
+    if (pullDue && w.srs && w.state !== 'new' && w.srs.due > now) next.srs = { ...w.srs, due: now };
     await db.words.put(next);
     return next;
   });

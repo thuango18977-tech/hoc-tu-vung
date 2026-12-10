@@ -13,6 +13,7 @@ import Folders from './pages/Folders';
 import FolderView from './pages/FolderView';
 import Drill from './pages/Drill';
 import Grammar from './pages/Grammar';
+import Mistakes from './pages/Mistakes';
 import WordEdit from './pages/WordEdit';
 import Import from './pages/Import';
 import FillCollocations from './pages/FillCollocations';
@@ -42,7 +43,7 @@ function useCefrLevels() {
 
 const NAV: [string, string, string][] = [
   ['/', 'Hôm nay', '🏠'], ['/drill', 'Luyện tập', '🎯'], ['/folders', 'Thư mục', '📁'], ['/decks', 'Bộ từ', '📚'],
-  ['/grammar', 'Ngữ pháp', '✍️'], ['/import', 'Nhập', '📥'], ['/stats', 'Thống kê', '📊'], ['/settings', 'Cài đặt', '⚙️'],
+  ['/mistakes', 'Từ hay sai', '❗'], ['/grammar', 'Ngữ pháp', '✍️'], ['/import', 'Nhập', '📥'], ['/stats', 'Thống kê', '📊'], ['/settings', 'Cài đặt', '⚙️'],
 ];
 const TAB_COUNT = 4;
 
@@ -93,6 +94,7 @@ export default function App() {
           <Route path="/folders/:id" element={<FolderView />} />
           <Route path="/drill" element={<Drill />} />
           <Route path="/grammar" element={<Grammar />} />
+          <Route path="/mistakes" element={<Mistakes />} />
           <Route path="/word/:id" element={<WordEdit />} />
           <Route path="/import" element={<Import />} />
           <Route path="/fill" element={<FillCollocations />} />

@@ -262,3 +262,9 @@ a.chip { text-decoration: none; display: inline-block; }
   .more-sheet a { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 10px; color: var(--text); text-decoration: none; }
   .more-sheet a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 }
+
+.mistake-count { min-width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; font-weight: 700;
+  background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); font-size: 15px; }
+.mistake-card .word-actions { display: flex; gap: 6px; align-items: center; }
+.mistakes-link { text-decoration: none; color: var(--text); padding: 14px 18px; }
+.mistakes-link:hover { border-color: var(--accent); }
