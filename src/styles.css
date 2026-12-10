@@ -158,3 +158,6 @@ a.chip { text-decoration: none; display: inline-block; }
   .word-right { grid-column: 2 / 4; border-left: 0; padding-left: 0; }
   .word-actions { grid-column: 3; grid-row: 1; }
 }
+.cefr { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px; padding: 1px 7px; border-radius: 6px; margin-right: 8px; vertical-align: 1px; border: 1px solid currentColor; }
+.cefr-a { color: #1f8a4c; background: #e3f4ea; } .cefr-b { color: #2f6fde; background: #e6eefc; } .cefr-c { color: #7b3fc4; background: #f1e8fb; }
+[data-theme='dark'] .cefr-a { color: #4cc38a; background: #1d3329; } [data-theme='dark'] .cefr-b { color: #6c9cff; background: #23304a; } [data-theme='dark'] .cefr-c { color: #c39bff; background: #2f2445; }

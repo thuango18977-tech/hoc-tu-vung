@@ -1,7 +1,8 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
-import { getSettings } from './lib/db';
+import { db, getSettings } from './lib/db';
+import { fillMissingLevels } from './lib/cefr';
 import Today from './pages/Today';
 import SessionPage from './pages/Session';
 import Decks from './pages/Decks';
@@ -29,8 +30,15 @@ function useTheme() {
   }, [settings?.theme]);
 }
 
+/** Looks up the CEFR level of any word that has none yet (new, imported or restored words). */
+function useCefrLevels() {
+  const pending = useLiveQuery(() => db.words.filter(w => w.level === undefined).count(), []);
+  useEffect(() => { if (pending) fillMissingLevels().catch(() => {}); }, [pending]);
+}
+
 export default function App() {
   useTheme();
+  useCefrLevels();
   return (
     <div className="app">
       <nav className="nav">
