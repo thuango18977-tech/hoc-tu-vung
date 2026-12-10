@@ -42,3 +42,14 @@ export async function loadSession(now = Date.now(), folderId?: number): Promise<
   const practicedToday = new Set(todayAttempts.filter(a => a.correct).map(a => a.wordId));
   return buildSession(words, { practicedToday, newToday: day?.newWords ?? 0 }, settings, now);
 }
+
+/** Flips the star mark of a word, reading the stored record so other fields are never overwritten. */
+export async function toggleStar(id: number): Promise<boolean> {
+  return db.transaction('rw', db.words, async () => {
+    const w = await db.words.get(id);
+    if (!w) throw new Error('Không tìm thấy từ');
+    const starred = !w.starred;
+    await db.words.update(id, { starred });
+    return starred;
+  });
+}
