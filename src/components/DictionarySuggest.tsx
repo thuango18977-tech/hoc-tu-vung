@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { hasMeaning, lookup, type DictResult } from '../lib/dictionary';
+import { dictLinks, hasMeaning, lookup, type DictResult } from '../lib/dictionary';
 import { translateVi } from '../lib/suggest';
 import type { Example } from '../lib/types';
 import { Speak } from './ui';
@@ -99,7 +99,15 @@ export default function DictionarySuggest(p: Props) {
                 ? <div className="chips">
                     {s.vi.slice(0, 12).map(m => {
                       const on = hasMeaning(p.meaning, m);
-                      return <button key={m} className={`chip ${on ? 'on' : ''}`} onClick={() => p.onToggleMeaning(m)}>{on ? '✓ ' : '+ '}{m}</button>;
+                      const hint = s.hints?.[m];
+                      const agreed = s.agreed?.includes(m);
+                      const title = [agreed && 'Cả Wiktionary tiếng Việt và tiếng Anh đều cho nghĩa này', hint && `Nghĩa ứng với: ${hint}`].filter(Boolean).join('. ');
+                      return (
+                        <button key={m} className={`chip ${on ? 'on' : ''}`} title={title || undefined} onClick={() => p.onToggleMeaning(m)}>
+                          {on ? '✓ ' : agreed ? '★ ' : '+ '}{m}
+                          {hint && <span className="tiny" style={{ opacity: .65 }}> · {hint.length > 40 ? hint.slice(0, 38) + '…' : hint}</span>}
+                        </button>
+                      );
                     })}
                   </div>
                 : <div className="muted small">Chưa có nghĩa tiếng Việt cho từ loại này; xem nghĩa tiếng Anh bên dưới.</div>}
@@ -136,7 +144,13 @@ export default function DictionarySuggest(p: Props) {
           )}
         </>
       )}
-      <div className="muted tiny">Nguồn: Free Dictionary API, Wiktionary tiếng Việt và tiếng Anh, Tatoeba; câu chưa có bản dịch được dịch máy (MyMemory) khi chọn. Bấm nghĩa để thêm vào ô Nghĩa, bấm lại để bỏ.</div>
+      <div className="row small" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <span className="muted">Đối chiếu:</span>
+        {dictLinks(p.term).map(l => (
+          <a key={l.url} className="chip" href={l.url} target="_blank" rel="noopener noreferrer" title={l.title}>{l.label} ↗</a>
+        ))}
+      </div>
+      <div className="muted tiny">Nguồn: Free Dictionary API, Wiktionary tiếng Việt và tiếng Anh, Tatoeba; câu chưa có bản dịch được dịch máy (MyMemory) khi chọn. ★ là nghĩa cả hai từ điển cùng cho (đáng tin nhất, xếp đầu). Chữ xám sau nghĩa cho biết nghĩa đó ứng với nét nghĩa tiếng Anh nào. Bấm nghĩa để thêm vào ô Nghĩa, bấm lại để bỏ. Nên đối chiếu Cambridge/Oxford với từ quan trọng.</div>
     </div>
   );
 }
