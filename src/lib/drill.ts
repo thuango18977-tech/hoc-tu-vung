@@ -1,11 +1,14 @@
 import type { Word } from './types';
 
 /** Study modes for free practice. They never change the SRS schedule. */
-export type DrillMode = 'flashcard' | 'quiz' | 'type';
+export type DrillMode = 'combo' | 'flashcard' | 'quiz' | 'type';
+/** What one card asks. */
+export type CardKind = 'flashcard' | 'quiz' | 'type';
 /** en: show English, answer in Vietnamese; vi: the reverse; mix: random per question. */
 export type Direction = 'en' | 'vi' | 'mix';
 
 export const MODE_LABEL: Record<DrillMode, string> = {
+  combo: 'Trắc nghiệm + Gõ nghĩa',
   flashcard: 'Flashcard',
   quiz: 'Trắc nghiệm 4 đáp án',
   type: 'Gõ nghĩa',
@@ -112,4 +115,40 @@ export function pickWords(words: Word[], src: DrillSource, count: number, rng: R
     src.kind === 'all' ? true : src.kind === 'folder' ? w.folderIds?.includes(src.id!) : w.deckId === src.id);
   const picked = shuffle(pool, rng);
   return count > 0 ? picked.slice(0, count) : picked;
+}
+
+export const BATCH_SIZE = 5;
+
+/** One planned card. batch groups the words of a combo round; retry marks a re-ask after a wrong answer. */
+export interface Step { word: Word; kind: CardKind; batch: number; retry?: boolean }
+
+/**
+ * Orders the cards of a run. Combo mode works in rounds of BATCH_SIZE words:
+ * a quiz on each word of the round, then typing the meaning of the same words, then the next round.
+ */
+export function planSteps(words: Word[], mode: DrillMode, batchSize = BATCH_SIZE): Step[] {
+  if (mode !== 'combo') return words.map(word => ({ word, kind: mode, batch: 0 }));
+  const out: Step[] = [];
+  for (let i = 0; i < words.length; i += batchSize) {
+    const round = words.slice(i, i + batchSize);
+    const batch = i / batchSize;
+    for (const word of round) out.push({ word, kind: 'quiz', batch });
+    for (const word of round) out.push({ word, kind: 'type', batch });
+  }
+  return out;
+}
+
+/** Puts a missed card back at the end of its own part of the round, so a round finishes before the next one starts. */
+export function requeue<T extends Step>(queue: T[], missed: T): T[] {
+  // The missed card goes before the first card of a later part: the typing part of its round, or the next round.
+  const later = queue.findIndex(s => s.batch > missed.batch || (s.batch === missed.batch && missed.kind === 'quiz' && s.kind === 'type'));
+  const at = later === -1 ? queue.length : later;
+  return [...queue.slice(0, at), { ...missed, retry: true }, ...queue.slice(at)];
+}
+
+export interface Streak { current: number; best: number }
+
+export function nextStreak(s: Streak, ok: boolean): Streak {
+  const current = ok ? s.current + 1 : 0;
+  return { current, best: Math.max(s.best, current) };
 }
