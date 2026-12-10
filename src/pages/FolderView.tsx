@@ -6,7 +6,8 @@ import { addToFolder, deleteFolder, removeFromFolder, renameFolder } from '../li
 import { StatePill } from '../components/ui';
 import { MODE_LABEL, pickWords, type DrillMode } from '../lib/drill';
 import DrillRunner, { loadSetup, saveSetup, SetupOptions, type DrillSetup } from './drill/DrillRunner';
-import ModeGrid from './drill/ModeGrid';
+import ModeGrid, { type StudyMode } from './drill/ModeGrid';
+import GrammarPractice from './grammar/GrammarPractice';
 
 const isMode = (m: string | null): m is DrillMode => !!m && m in MODE_LABEL;
 
@@ -31,12 +32,22 @@ export default function FolderView() {
   const inFolder = words.filter(w => w.folderIds?.includes(id));
   const mode = params.get('mode');
   const updateSetup = (patch: Partial<DrillSetup>) => { const next = { ...setup, ...patch }; setSetup(next); saveSetup(next); };
-  const startMode = (m: DrillMode) => { updateSetup({ mode: m }); setParams({ mode: m }); };
+  const startMode = (m: StudyMode) => { if (m !== 'grammar') updateSetup({ mode: m }); setParams({ mode: m }); };
+  const back = <a href="#" onClick={e => { e.preventDefault(); setParams({}); }}>← 📁 {folder.name}</a>;
+
+  if (mode === 'grammar' && inFolder.length) {
+    return (
+      <div className="stack">
+        <div className="small">{back}</div>
+        <GrammarPractice words={inFolder} title={`Ngữ pháp · ${folder.name}`} />
+      </div>
+    );
+  }
 
   if (isMode(mode) && inFolder.length) {
     return (
       <div className="stack">
-        <div className="small"><a href="#" onClick={e => { e.preventDefault(); setParams({}); }}>← 📁 {folder.name}</a> · {MODE_LABEL[mode]}</div>
+        <div className="small">{back} · {MODE_LABEL[mode]}</div>
         <DrillRunner key={mode} mode={mode} dir={setup.dir} all={words} exitLabel="Về thư mục"
           pick={() => pickWords(words, { kind: 'folder', id }, setup.count)} onExit={() => setParams({})} />
       </div>
