@@ -6,7 +6,8 @@ import { addToFolder, createFolder } from '../lib/folders';
 import { STATE_LABEL, StatePill } from '../components/ui';
 import { toggleStar } from '../lib/actions';
 import { speak } from '../lib/speech';
-import type { Word, WordState } from '../lib/types';
+import { LEVELS } from '../lib/cefr';
+import type { CefrLevel, Word, WordState } from '../lib/types';
 
 const STATES: WordState[] = ['new', 'remembering', 'practicing', 'mastered'];
 
@@ -15,6 +16,7 @@ export default function Decks() {
   const [deckId, setDeckId] = useState<number | 'all'>('all');
   const [state, setState] = useState<WordState | 'all' | 'missing' | 'starred'>('all');
   const [q, setQ] = useState('');
+  const [level, setLevel] = useState<CefrLevel | 'all' | 'none'>('all');
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [target, setTarget] = useState<string>('');
   const [newFolder, setNewFolder] = useState('');
@@ -28,6 +30,7 @@ export default function Decks() {
   const query = q.trim().toLowerCase();
   const shown = words.filter(w =>
     (deckId === 'all' || w.deckId === deckId) &&
+    (level === 'all' || (level === 'none' ? !w.level : w.level === level)) &&
     (state === 'all' || (state === 'missing' ? w.collocations.length === 0 : state === 'starred' ? !!w.starred : w.state === state)) &&
     (!query || w.term.toLowerCase().includes(query) || w.meaning.toLowerCase().includes(query)));
   const missing = words.filter(w => w.collocations.length === 0 && (deckId === 'all' || w.deckId === deckId)).length;
@@ -76,6 +79,11 @@ export default function Decks() {
           <option value="missing">Thiếu collocation</option>
           <option value="starred">★ Đã đánh dấu sao</option>
         </select>
+        <select style={{ width: 160 }} aria-label="Lọc theo cấp độ" value={level} onChange={e => setLevel(e.target.value as typeof level)}>
+          <option value="all">Mọi cấp độ</option>
+          {LEVELS.map(l => <option key={l} value={l}>{l} ({words.filter(w => w.level === l && (deckId === 'all' || w.deckId === deckId)).length})</option>)}
+          <option value="none">Chưa rõ cấp</option>
+        </select>
       </div>
       {picked.size > 0 && (
         <div className="bulk row" style={{ flexWrap: 'nowrap' }}>
@@ -107,6 +115,11 @@ export default function Decks() {
   );
 }
 
+/** Small coloured CEFR tag: green for A, blue for B, purple for C. */
+export function LevelBadge({ level, manual }: { level: CefrLevel; manual?: boolean }) {
+  return <span className={`cefr cefr-${level[0].toLowerCase()}`} title={`Cấp độ ${level}${manual ? ' (bạn đặt)' : ' (tự động theo CEFR-J/Octanove)'}`}>{level}</span>;
+}
+
 const StarIcon = ({ on }: { on: boolean }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
     <path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z" />
@@ -130,7 +143,7 @@ function WordCard({ w, picked, deck, onPick, onOpen }: { w: Word; picked: boolea
       <input type="checkbox" className="word-pick" aria-label={`Chọn ${w.term}`} checked={picked} onClick={stop} onChange={onPick} />
       <div className="word-left">
         <div className="word-term">{w.term} {w.state !== 'new' && <StatePill state={w.state} />}</div>
-        {sub && <div className="word-sub">{sub}</div>}
+        {(sub || w.level) && <div className="word-sub">{w.level && <LevelBadge level={w.level} manual={!!w.levelManual} />}{sub}</div>}
         {deck && <div className="word-sub tiny">{deck}</div>}
       </div>
       <div className="word-right">
