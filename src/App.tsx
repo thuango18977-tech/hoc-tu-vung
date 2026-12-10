@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
 import { getSettings } from './lib/db';
+import { migrateVocabulary1 } from './lib/folders';
 import Today from './pages/Today';
 import SessionPage from './pages/Session';
 import Decks from './pages/Decks';
@@ -31,6 +32,7 @@ function useTheme() {
 
 export default function App() {
   useTheme();
+  useEffect(() => { migrateVocabulary1().catch(e => console.error('Vocabulary 1 migration failed', e)); }, []);
   return (
     <div className="app">
       <nav className="nav">

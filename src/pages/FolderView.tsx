@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../lib/db';
 import { addToFolder, deleteFolder, removeFromFolder, renameFolder } from '../lib/folders';
 import { StatePill } from '../components/ui';
+import { MODE_LABEL, pickWords, type DrillMode } from '../lib/drill';
+import DrillRunner, { loadSetup, saveSetup, SetupOptions, type DrillSetup } from './drill/DrillRunner';
+import ModeGrid from './drill/ModeGrid';
+
+const isMode = (m: string | null): m is DrillMode => !!m && m in MODE_LABEL;
 
 export default function FolderView() {
   const id = Number(useParams().id);
@@ -17,10 +22,26 @@ export default function FolderView() {
   const [q, setQ] = useState('');
   const [deckId, setDeckId] = useState<number | 'all'>('all');
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [params, setParams] = useSearchParams();
+  const [setup, setSetup] = useState<DrillSetup>(loadSetup);
+  const [showOptions, setShowOptions] = useState(false);
   if (folder === undefined && words) return <div className="panel">Không tìm thấy thư mục. <Link to="/folders">Về danh sách thư mục</Link></div>;
   if (!folder || !words || !decks) return null;
 
   const inFolder = words.filter(w => w.folderIds?.includes(id));
+  const mode = params.get('mode');
+  const updateSetup = (patch: Partial<DrillSetup>) => { const next = { ...setup, ...patch }; setSetup(next); saveSetup(next); };
+  const startMode = (m: DrillMode) => { updateSetup({ mode: m }); setParams({ mode: m }); };
+
+  if (isMode(mode) && inFolder.length) {
+    return (
+      <div className="stack">
+        <div className="small"><a href="#" onClick={e => { e.preventDefault(); setParams({}); }}>← 📁 {folder.name}</a> · {MODE_LABEL[mode]}</div>
+        <DrillRunner key={mode} mode={mode} dir={setup.dir} all={words} exitLabel="Về thư mục"
+          pick={() => pickWords(words, { kind: 'folder', id }, setup.count)} onExit={() => setParams({})} />
+      </div>
+    );
+  }
   const query = q.trim().toLowerCase();
   const candidates = words.filter(w => !w.folderIds?.includes(id) && (deckId === 'all' || w.deckId === deckId) &&
     (!query || w.term.toLowerCase().includes(query) || w.meaning.toLowerCase().includes(query)));
@@ -53,11 +74,21 @@ export default function FolderView() {
           </div>
         )}
         <div className="row">
-          <button className="btn primary" disabled={!inFolder.length} onClick={() => nav(`/drill?folder=${id}`)}>Luyện tập</button>
-          <button className="btn" disabled={!inFolder.length} onClick={() => nav(`/session?folder=${id}`)}>Ôn SRS</button>
+          <button className="btn" disabled={!inFolder.length} onClick={() => nav(`/session?folder=${id}`)} title="Học từ mới và ôn theo lịch SRS, chỉ với từ trong thư mục này">Ôn SRS</button>
         </div>
       </div>
       {err && <div className="small" style={{ color: 'var(--bad)' }}>{err}</div>}
+
+      <div className="panel stack">
+        <div className="row spread">
+          <b>Chế độ học</b>
+          <button className="btn small-btn" onClick={() => setShowOptions(o => !o)}>⚙ {showOptions ? 'Ẩn tuỳ chọn' : 'Tuỳ chọn'}</button>
+        </div>
+        {showOptions && <div className="row" style={{ gap: 18, alignItems: 'flex-start' }}><SetupOptions setup={setup} onChange={updateSetup} /></div>}
+        <ModeGrid onPick={startMode} disabled={!inFolder.length} />
+        {!inFolder.length && <div className="small muted">Thêm từ vào thư mục để bắt đầu học.</div>}
+        {inFolder.length > 0 && words.length < 4 && <div className="warn small">Trắc nghiệm cần ít nhất 4 từ để có đủ 4 đáp án; hiện chỉ có {words.length}.</div>}
+      </div>
 
       <div className="panel" style={{ padding: 8 }}>
         <div className="row spread" style={{ padding: '4px 8px' }}>
