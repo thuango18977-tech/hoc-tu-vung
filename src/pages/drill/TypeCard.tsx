@@ -11,7 +11,15 @@ export default function TypeCard({ word, dir, onDone }: { word: Word; dir: 'en' 
   const [override, setOverride] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  const done = useRef(false);
   useEffect(() => { input.current?.focus(); if (dir === 'en') speak(word.term); }, [word, dir]);
+  const finish = (ok: boolean) => { if (!done.current) { done.current = true; onDone(ok); } };
+  // A right (or nearly right) answer moves on by itself; a wrong one waits so the user can read it or mark it right.
+  useEffect(() => {
+    if (verdict !== 'correct' && verdict !== 'close') return;
+    const t = setTimeout(() => finish(true), verdict === 'correct' ? 1000 : 1800);
+    return () => clearTimeout(t);
+  }, [verdict]);
 
   const check = () => {
     if (verdict) return;
@@ -45,7 +53,7 @@ export default function TypeCard({ word, dir, onDone }: { word: Word; dir: 'en' 
             {verdict === 'wrong' && !override
               ? <button className="btn" onClick={() => { setOverride(true); setTimeout(() => next.current?.focus()); }}>Tôi trả lời đúng</button>
               : <span />}
-            <button ref={next} className="btn primary" onClick={() => onDone(ok)}>Tiếp <Kbd>Enter</Kbd></button>
+            <button ref={next} className="btn primary" onClick={() => finish(ok)}>Tiếp <Kbd>Enter</Kbd></button>
           </div>
         </>
       )}

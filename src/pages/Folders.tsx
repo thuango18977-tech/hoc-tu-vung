@@ -61,7 +61,7 @@ export default function Folders() {
                 )}
                 <div className="small muted">{ws.length} từ · {due} cần ôn · {fresh} mới</div>
                 <div className="row">
-                  <button className="btn small-btn primary" disabled={!ws.length} onClick={() => nav(`/drill?folder=${f.id}`)}>Luyện tập</button>
+                  <button className="btn small-btn primary" disabled={!ws.length} onClick={() => nav(`/folders/${f.id}?mode=combo`)} title="Kết hợp: trắc nghiệm rồi gõ nghĩa">Học ngay</button>
                   <button className="btn small-btn" disabled={!due && !fresh} onClick={() => nav(`/session?folder=${f.id}`)}>Ôn SRS</button>
                   <span style={{ flex: 1 }} />
                   <button className="icon-btn" title="Đổi tên" aria-label={`Đổi tên ${f.name}`} onClick={() => setEditing({ id: f.id!, name: f.name })}>✏️</button>

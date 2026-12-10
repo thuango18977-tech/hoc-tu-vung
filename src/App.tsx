@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
+import { migrateVocabulary1 } from './lib/folders';
 import { db, getSettings } from './lib/db';
 import { fillMissingLevels } from './lib/cefr';
 import Today from './pages/Today';
@@ -39,6 +40,7 @@ function useCefrLevels() {
 
 export default function App() {
   useTheme();
+  useEffect(() => { migrateVocabulary1().catch(e => console.error('Vocabulary 1 migration failed', e)); }, []);
   useCefrLevels();
   return (
     <div className="app">
