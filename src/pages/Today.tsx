@@ -53,6 +53,9 @@ export default function Today() {
               ? <button className="btn primary big" onClick={() => nav('/session')}>Bắt đầu buổi học <Kbd>Enter</Kbd></button>
               : <div className="muted">Xong hết việc hôm nay rồi. Mai quay lại nhé!</div>}
           </div>
+          {data.session.held > 0 && <div className="muted small" style={{ textAlign: 'center' }}>
+            Còn {data.session.held} từ đến hạn để sang hôm sau (giới hạn lượt ôn mỗi ngày trong <Link to="/settings">Cài đặt</Link>).
+          </div>}
           <div className="muted small" style={{ textAlign: 'center' }}>
             {STATES.map(s => `${STATE_LABEL[s]} ${data.counts[s]}`).join(' · ')}
           </div>

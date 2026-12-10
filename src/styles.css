@@ -268,3 +268,6 @@ a.chip { text-decoration: none; display: inline-block; }
 .mistake-card .word-actions { display: flex; gap: 6px; align-items: center; }
 .mistakes-link { text-decoration: none; color: var(--text); padding: 14px 18px; }
 .mistakes-link:hover { border-color: var(--accent); }
+.fsrs-opt { border-top: 1px solid var(--line); padding-top: 14px; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.check-row input { margin-top: 6px; flex: none; }

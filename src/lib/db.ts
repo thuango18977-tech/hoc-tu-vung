@@ -37,7 +37,7 @@ export const db = new VocabDB();
 db.words.hook('creating', (_key, obj) => { if (obj.updatedAt === undefined) obj.updatedAt = Date.now(); });
 db.words.hook('updating', mods => ('updatedAt' in mods ? undefined : { updatedAt: Date.now() }));
 
-export const DEFAULT_SETTINGS: Settings = { newPerDay: 10, maxPractice: 5, theme: 'system' };
+export const DEFAULT_SETTINGS: Settings = { newPerDay: 10, maxPractice: 5, theme: 'system', retention: 0.9, maxReviews: 0, maxInterval: 36500, fuzz: false };
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.meta.get('settings');
