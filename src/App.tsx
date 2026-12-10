@@ -9,6 +9,7 @@ import Decks from './pages/Decks';
 import Folders from './pages/Folders';
 import FolderView from './pages/FolderView';
 import Drill from './pages/Drill';
+import Grammar from './pages/Grammar';
 import WordEdit from './pages/WordEdit';
 import Import from './pages/Import';
 import FillCollocations from './pages/FillCollocations';
@@ -45,6 +46,7 @@ export default function App() {
         <div className="brand">Học từ vựng</div>
         <NavLink to="/" end>Hôm nay</NavLink>
         <NavLink to="/drill">Luyện tập</NavLink>
+        <NavLink to="/grammar">Ngữ pháp</NavLink>
         <NavLink to="/folders">Thư mục</NavLink>
         <NavLink to="/decks">Bộ từ</NavLink>
         <NavLink to="/import">Nhập</NavLink>
@@ -59,6 +61,7 @@ export default function App() {
           <Route path="/folders" element={<Folders />} />
           <Route path="/folders/:id" element={<FolderView />} />
           <Route path="/drill" element={<Drill />} />
+          <Route path="/grammar" element={<Grammar />} />
           <Route path="/word/:id" element={<WordEdit />} />
           <Route path="/import" element={<Import />} />
           <Route path="/fill" element={<FillCollocations />} />
