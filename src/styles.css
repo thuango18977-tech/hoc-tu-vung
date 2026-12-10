@@ -96,3 +96,4 @@ tr.click { cursor: pointer; } tr.click:hover { background: var(--bg); }
 .chip.on { background: var(--accent); color: #fff; opacity: .7; cursor: default; }
 .chip .x { margin-left: 6px; opacity: .7; }
 .chip.on:not(:disabled) { cursor: pointer; }
+a.chip { text-decoration: none; display: inline-block; }

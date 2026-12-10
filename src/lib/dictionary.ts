@@ -11,7 +11,9 @@ import { fetchSentences } from './suggest';
 type Fetch = typeof fetch;
 
 export interface Pron { ipa: string; accent: string; audio?: string }
-export interface Sense { pos: string; vi: string[]; en: string[] }
+/** `hints` maps a Vietnamese meaning to the English sense it translates (from en.wiktionary), so the right sense can be picked. */
+/** `agreed` lists the meanings that both Vietnamese and English Wiktionary give: the most trustworthy ones, shown first. */
+export interface Sense { pos: string; vi: string[]; en: string[]; hints?: Record<string, string>; agreed?: string[] }
 export interface DictResult { prons: Pron[]; senses: Sense[]; examples: Example[] }
 
 const POS_EN: Record<string, string> = {
@@ -23,6 +25,7 @@ const POS_VI: Record<string, string> = {
   noun: 'noun', verb: 'verb', adj: 'adj', adv: 'adv', prep: 'prep', conj: 'conj', pron: 'pron', intj: 'interj', 'phrase': 'phrase',
   'danh từ': 'noun', 'động từ': 'verb', 'tính từ': 'adj', 'phó từ': 'adv', 'trạng từ': 'adv', 'giới từ': 'prep',
   'trans verb': 'verb', 'intr verb': 'verb', 'pronoun': 'pron', 'interj': 'interj', 'phrasal verb': 'verb', 'idiom': 'idiom',
+  n: 'noun', v: 'verb', 'tr verb': 'verb', 'per pronoun': 'pron', 'refl pronoun': 'pron', 'det': 'det', 'article': 'det',
   'liên từ': 'conj', 'đại từ': 'pron', 'thán từ': 'interj', 'nội động từ': 'verb', 'ngoại động từ': 'verb',
 };
 
@@ -57,35 +60,70 @@ function splitVi(def: string): string[] {
   const label = def.match(/^\(([^)]*)\)\s*/);
   const body = label ? def.slice(label[0].length) : def;
   const prefix = label ? `(${label[1]}) ` : '';
-  return body.replace(/\.$/, '').split(/[;,]\s*/).map(x => x.trim()).filter(x => x && x.length <= 60)
-    .map(x => prefix + x.charAt(0).toLowerCase() + x.slice(1));
+  const out: string[] = [];
+  for (const part of body.replace(/\.+$/, '').split(/\s*;\s*/)) {
+    // A comma separates alternatives ("hiệu lực, hiệu quả") only when every piece is short; otherwise it is one phrase
+    // ("vấn đề đang tranh cãi, đang kiện cáo") and splitting it would make half-meanings.
+    const pieces = part.split(/\s*,\s*/).filter(Boolean);
+    const short = pieces.length > 1 && pieces.every(x => x.split(/\s+/).length <= 3) && !/\(/.test(part);
+    for (const x of short ? pieces : [part]) if (x.trim()) out.push(x.trim());
+  }
+  return out.filter(x => x.length <= 80 && !/^[\s.…-]*$/.test(x)).map(x => prefix + x.charAt(0).toLowerCase() + x.slice(1));
 }
 
-/** Parses an entry of vi.wiktionary.org: the English section's IPA, and Vietnamese definitions grouped by part of speech. */
-export function parseViWiktionary(wikitext: string): { ipa: string[]; senses: Sense[] } {
+/** Collects /…/ transcriptions from IPA templates in a line: {{IPA|/x/}}, {{IPA|en|/x/}}, {{IPA-old|/x/}}, {{IPA4|en|/x/|a=…}}. */
+function ipaIn(line: string): string[] {
+  const out: string[] = [];
+  for (const m of line.matchAll(/\{\{IPA[\w-]*\|([^}]+)\}\}/g)) {
+    for (const p of m[1].split('|')) if (/^\//.test(p.trim()) && !out.includes(normIpa(p))) out.push(normIpa(p));
+  }
+  return out;
+}
+
+/** Reads a bilingual example under a definition: "#: ''to lay '''stress''' on it'' — nhấn mạnh…" or "#: {{ux|en|…|…}}". */
+function viExample(line: string): Example | null {
+  const ux = line.match(/^#+[:*]\s*\{\{(?:ux|uxi|usex)\|[a-z]{2,3}\|([^|}]+)\|(?:t=|translation=)?([^|}]+)/);
+  const plain = line.match(/^#+[:*]\s*(''.+?'')\s*[—–:-]+\s*(.+)$/);
+  const m = ux ?? plain;
+  if (!m) return null;
+  const en = stripWiki(m[1]).replace(/^['\s]+|['\s]+$/g, '');
+  const vi = stripWiki(m[2]);
+  if (!en || !vi || en.split(/\s+/).length < 2) return null; // a bare word is not a useful example
+  return { en: en.charAt(0).toUpperCase() + en.slice(1), vi: vi.charAt(0).toUpperCase() + vi.slice(1) };
+}
+
+/**
+ * Parses an entry of vi.wiktionary.org: the English section's IPA, Vietnamese definitions grouped by part of speech,
+ * and the bilingual examples under them. Handles the old layout ({{-eng-}}, {{-noun-}}, {{-tr-verb-}}) and the
+ * new one (=={{langname|en}}==, ==={{section|n}}===, == Tiếng Anh ==, === Danh từ ===).
+ */
+export function parseViWiktionary(wikitext: string): { ipa: string[]; senses: Sense[]; examples: Example[] } {
   const lines = wikitext.split('\n');
   let inEn = false, pos = '';
   const ipa: string[] = [];
+  const examples: Example[] = [];
   const senses = new Map<string, string[]>();
   for (const raw of lines) {
     const line = raw.trim();
-    const lang = line.match(/^\{\{-([a-z]{2,3})-\}\}$/) ?? line.match(/^==\s*\{\{-?([a-z]{2,3})-?\}\}\s*==$/);
-    const langName = line.match(/^==\s*([^=]+?)\s*==$/);
+    const lang = line.match(/^\{\{-([a-z]{2,3})-\}\}$/) ?? line.match(/^==\s*\{\{(?:-|langname\|)?([a-z]{2,3})-?\}\}\s*==$/);
+    const langName = line.match(/^==\s*([^={}]+?)\s*==$/);
     if (lang) { inEn = lang[1] === 'eng' || lang[1] === 'en'; pos = ''; continue; }
     if (langName) { inEn = /tiếng anh/i.test(langName[1]); pos = ''; continue; }
     if (!inEn) continue;
-    const posTpl = line.match(/^\{\{-([a-z-]+)-\}\}$/);
-    const posHead = line.match(/^={3,}\s*([^=]+?)\s*={3,}$/);
+    const posTpl = line.match(/^\{\{-([a-z-]+)-\}\}$/) ?? line.match(/^={3,}\s*\{\{section\|([a-z -]+)\}\}\s*={3,}$/);
+    const posHead = line.match(/^={3,}\s*([^={}]+?)\s*={3,}$/);
     if (posTpl || posHead) {
       const key = (posTpl?.[1] ?? posHead![1]).toLowerCase().replace(/-/g, ' ');
-      // {{-pron-}} is the pronunciation section, not "pronoun"; other unknown headers end the current part of speech.
+      // "pron" is the pronunciation section, not "pronoun"; other unknown headers end the current part of speech.
       pos = posTpl && key === 'pron' ? '' : POS_VI[key] ?? '';
       continue;
     }
-    for (const m of line.matchAll(/\{\{IPA(?:\|[a-z]{2,3})?\|([^}]+)\}\}/g)) {
-      for (const p of m[1].split('|')) if (/^[/[]/.test(p.trim()) && !ipa.includes(normIpa(p))) ipa.push(normIpa(p));
-    }
-    if (pos && /^#(?![:*])/.test(line)) {
+    for (const p of ipaIn(line)) if (!ipa.includes(p)) ipa.push(p);
+    if (!pos) continue;
+    if (/^#+[:*]/.test(line)) {
+      const ex = viExample(line);
+      if (ex && !examples.some(x => x.en.toLowerCase() === ex.en.toLowerCase())) examples.push(ex);
+    } else if (/^#/.test(line)) {
       const def = stripWiki(line.replace(/^#+\s*/, ''));
       if (!def) continue;
       const list = senses.get(pos) ?? [];
@@ -93,7 +131,7 @@ export function parseViWiktionary(wikitext: string): { ipa: string[]; senses: Se
       senses.set(pos, list);
     }
   }
-  return { ipa, senses: [...senses.entries()].map(([p, vi]) => ({ pos: p, vi, en: [] })) };
+  return { ipa, senses: [...senses.entries()].map(([p, vi]) => ({ pos: p, vi, en: [] })), examples };
 }
 
 /** Parses an entry of en.wiktionary.org: the English section's Vietnamese translations by part of speech, and IPA. */
@@ -105,11 +143,15 @@ export function parseEnWiktionary(wikitext: string): { ipa: Pron[]; senses: Sens
   const text = end < 0 ? rest : rest.slice(0, end);
   const ipa: Pron[] = [];
   const senses = new Map<string, string[]>();
-  let pos = '';
+  const hints = new Map<string, Record<string, string>>();
+  let pos = '', gloss = '';
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     const head = line.match(/^={3,}\s*([^=]+?)\s*={3,}$/);
-    if (head) { const p = POS_EN[head[1].toLowerCase()]; if (p) pos = p; continue; }
+    if (head) { const p = POS_EN[head[1].toLowerCase()]; if (p) pos = p; gloss = ''; continue; }
+    const top = line.match(/^\{\{(?:trans-top(?:-see)?|checktrans-top)\|([^|}]*)/);
+    if (top) { gloss = stripWiki(top[1]); continue; }
+    if (/^\{\{trans-bottom/.test(line)) { gloss = ''; continue; }
     const ipaTpl = line.match(/\{\{IPA\|en\|([^}]+)\}\}/);
     if (ipaTpl) {
       const accent = /\{\{a\|[^}]*\b(US|GA|GenAm)\b/.test(line) ? 'US' : /\{\{a\|[^}]*\b(UK|RP)\b/.test(line) ? 'UK' : '';
@@ -120,12 +162,18 @@ export function parseEnWiktionary(wikitext: string): { ipa: Pron[]; senses: Sens
       const list = senses.get(pos) ?? [];
       for (const m of vi[1].matchAll(/\{\{tt?\+?\|vi\|((?:\[\[[^\]]*\]\]|[^|}])+)/g)) {
         const w = stripWiki(m[1]);
-        if (w && /[a-zà-ỹđ]/i.test(w) && !list.includes(w)) list.push(w); // skip chữ Nôm / Han forms
+        if (!w || !/[a-zà-ỹđ]/i.test(w)) continue; // skip chữ Nôm / Han forms
+        if (!list.includes(w)) list.push(w);
+        const h = hints.get(pos) ?? {};
+        if (gloss && !h[w]) { h[w] = gloss; hints.set(pos, h); }
       }
       if (list.length) senses.set(pos, list);
     }
   }
-  return { ipa, senses: [...senses.entries()].map(([p, v]) => ({ pos: p, vi: v, en: [] })) };
+  return {
+    ipa,
+    senses: [...senses.entries()].map(([p, v]) => hints.has(p) ? { pos: p, vi: v, en: [], hints: hints.get(p) } : { pos: p, vi: v, en: [] }),
+  };
 }
 
 /** Parses a Free Dictionary API response: IPA with accent and audio, English definitions and examples by part of speech. */
@@ -163,9 +211,33 @@ export function mergeSenses(...lists: Sense[][]): Sense[] {
     let cur = out.find(x => x.pos === s.pos);
     if (!cur) { cur = { pos: s.pos, vi: [], en: [] }; out.push(cur); }
     for (const v of s.vi) if (!cur.vi.some(x => x.toLowerCase() === v.toLowerCase())) cur.vi.push(v);
+    for (const [v, h] of Object.entries(s.hints ?? {})) {
+      const key = cur.vi.find(x => x.toLowerCase() === v.toLowerCase()) ?? v;
+      if (!cur.hints?.[key]) cur.hints = { ...cur.hints, [key]: h };
+    }
     for (const v of s.en) if (!cur.en.includes(v)) cur.en.push(v);
   }
   return out;
+}
+
+const bare = (m: string) => m.replace(/^\([^)]*\)\s*/, '').toLowerCase().trim();
+
+/**
+ * Moves the meanings that two independent dictionaries agree on to the front of each part of speech and marks them.
+ * A short translation ("vấn đề") agrees with a longer definition that starts with it ("vấn đề đang tranh cãi…").
+ */
+export function rankByAgreement(senses: Sense[], a: Sense[], b: Sense[]): Sense[] {
+  return senses.map(s => {
+    const xs = a.find(x => x.pos === s.pos)?.vi ?? [], ys = b.find(x => x.pos === s.pos)?.vi ?? [];
+    // A one-syllable prefix ("số") is too weak a match ("số lượng", "số báo"): those must match exactly.
+    const pre = (long: string, short: string) => short.includes(' ') && long.startsWith(short + ' ');
+    const match = (x: string, y: string) => { const p = bare(x), q = bare(y); return p === q || pre(p, q) || pre(q, p); };
+    const agreed = s.vi.filter(m => (xs.includes(m) && ys.some(y => match(m, y))) || (ys.includes(m) && xs.some(x => match(x, m))));
+    if (!agreed.length) return s;
+    // Keep the shorter, translation-like form first: "vấn đề" before "vấn đề đang tranh cãi, đang kiện cáo".
+    const top = [...agreed].sort((x, y) => (ys.includes(y) ? 1 : 0) - (ys.includes(x) ? 1 : 0) || s.vi.indexOf(x) - s.vi.indexOf(y));
+    return { ...s, vi: [...top, ...s.vi.filter(m => !top.includes(m))], agreed: top };
+  });
 }
 
 /** US first, then UK, then the rest; at most `max`. */
@@ -203,16 +275,18 @@ export async function lookup(term: string, f: Fetch = fetch): Promise<DictResult
   ]);
   if ([fd, vi, en, tat].every(r => r.status === 'rejected')) throw new Error('offline');
   const free = fd.status === 'fulfilled' ? parseFreeDict(fd.value) : { prons: [], senses: [], examples: [] };
-  const viP = vi.status === 'fulfilled' ? parseViWiktionary(vi.value) : { ipa: [], senses: [] };
+  const viP = vi.status === 'fulfilled' ? parseViWiktionary(vi.value) : { ipa: [], senses: [], examples: [] };
   const enP = en.status === 'fulfilled' ? parseEnWiktionary(en.value) : { ipa: [], senses: [] };
   const prons = rankProns([...free.prons, ...enP.ipa, ...viP.ipa.map(ipa => ({ ipa, accent: '' }))]);
-  const senses = mergeSenses(viP.senses, enP.senses, free.senses).filter(s => s.vi.length || s.en.length);
+  const senses = rankByAgreement(mergeSenses(viP.senses, enP.senses, free.senses), viP.senses, enP.senses)
+    .filter(s => s.vi.length || s.en.length);
   const examples: Example[] = [];
   const add = (x: Example) => { if (!examples.some(e => e.en.toLowerCase() === x.en.toLowerCase())) examples.push(x); };
   for (const x of tat.status === 'fulfilled' ? tat.value : []) if (x.vi) add(x);
+  for (const x of viP.examples) add(x);
   for (const en of free.examples) add({ en: en.charAt(0).toUpperCase() + en.slice(1), vi: '' });
   for (const x of tat.status === 'fulfilled' ? tat.value : []) if (!x.vi) add(x);
-  return { prons, senses, examples: examples.slice(0, 10) };
+  return { prons, senses, examples: examples.slice(0, 12) };
 }
 
 /** Adds a meaning to the meaning field: "hiệu quả" + "năng suất" → "hiệu quả; năng suất". Removes it if already there. */
@@ -225,4 +299,18 @@ export function toggleMeaning(current: string, m: string): string {
 
 export function hasMeaning(current: string, m: string): boolean {
   return current.split(/\s*;\s*/).some(x => x.trim().toLowerCase() === m.toLowerCase());
+}
+
+/**
+ * Links that open the term in trusted learner's dictionaries in a new tab. Cambridge and Oxford have no public API
+ * and block cross-site requests (and bots, with Cloudflare), so the app cannot read them; it can only open them.
+ */
+export function dictLinks(term: string): { label: string; title: string; url: string }[] {
+  const q = encodeURIComponent(term.trim().toLowerCase()).replace(/%20/g, '+');
+  if (!q) return [];
+  return [
+    { label: 'Cambridge Anh–Việt', title: 'Cambridge English–Vietnamese Dictionary', url: `https://dictionary.cambridge.org/search/direct/?datasetsearch=english-vietnamese&q=${q}` },
+    { label: 'Cambridge Anh–Anh', title: 'Cambridge Dictionary: định nghĩa, cấp độ CEFR, phát âm UK/US, ví dụ', url: `https://dictionary.cambridge.org/search/direct/?datasetsearch=english&q=${q}` },
+    { label: 'Oxford Learner’s', title: 'Oxford Learner’s Dictionaries', url: `https://www.oxfordlearnersdictionaries.com/search/english/direct/?q=${q}` },
+  ];
 }
