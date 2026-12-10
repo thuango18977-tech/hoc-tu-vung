@@ -4,6 +4,7 @@ import { getSettings, saveSettings } from '../lib/db';
 import { exportAll, restoreAll } from '../lib/backup';
 import { englishVoices, setVoice, speak } from '../lib/speech';
 import { dayKey } from '../lib/day';
+import { InstallPanel } from '../components/Pwa';
 
 export default function SettingsPage() {
   const s = useLiveQuery(getSettings);
@@ -56,6 +57,8 @@ export default function SettingsPage() {
           </select>
         </label>
       </div>
+      <h2>Cài lên điện thoại</h2>
+      <div className="panel stack"><InstallPanel /></div>
       <h2>Sao lưu</h2>
       <div className="panel stack">
         <div className="muted small">Dữ liệu chỉ nằm trong trình duyệt này. Hãy sao lưu định kỳ. {s.lastBackupAt ? `Lần gần nhất: ${new Date(s.lastBackupAt).toLocaleString('vi-VN')}.` : 'Chưa sao lưu lần nào.'}</div>
