@@ -19,6 +19,8 @@ export interface SrsCard {
   last_review?: number;
 }
 
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+
 export interface Deck { id?: number; name: string; createdAt: number }
 
 /** A user-named topic folder; a word can sit in several folders. */
@@ -40,6 +42,10 @@ export interface Word {
   folderIds?: number[];
   /** Marked with a star in the word list. Missing on older records = not starred. */
   starred?: boolean;
+  /** CEFR level. undefined = not looked up yet (filled in automatically), null = not in the word lists. */
+  level?: CefrLevel | null;
+  /** True when the user (or an imported file) set the level; automatic lookup then leaves it alone. */
+  levelManual?: boolean;
   source?: string;
   state: WordState;
   srs: SrsCard | null;
@@ -70,4 +76,4 @@ export interface Settings {
   lastBackupAt?: number;
 }
 
-export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'forms' | 'synonyms' | 'antonyms' | 'source'> & { folders?: string[] };
+export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'forms' | 'synonyms' | 'antonyms' | 'source'> & { folders?: string[]; level?: CefrLevel };
