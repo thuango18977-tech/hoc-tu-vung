@@ -21,6 +21,9 @@ export interface SrsCard {
 
 export interface Deck { id?: number; name: string; createdAt: number }
 
+/** A user-named topic folder; a word can sit in several folders. */
+export interface Folder { id?: number; name: string; createdAt: number }
+
 export interface Word {
   id?: number;
   deckId: number;
@@ -34,6 +37,7 @@ export interface Word {
   forms?: WordForm[];
   synonyms?: string[];
   antonyms?: string[];
+  folderIds?: number[];
   source?: string;
   state: WordState;
   srs: SrsCard | null;
@@ -64,4 +68,4 @@ export interface Settings {
   lastBackupAt?: number;
 }
 
-export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'forms' | 'synonyms' | 'antonyms' | 'source'>;
+export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'forms' | 'synonyms' | 'antonyms' | 'source'> & { folders?: string[] };

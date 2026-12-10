@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Attempt, Deck, ReviewLog, Settings, StudyDay, Word } from './types';
+import type { Attempt, Deck, Folder, ReviewLog, Settings, StudyDay, Word } from './types';
 
 export interface Meta { key: string; value: unknown }
 
@@ -10,6 +10,7 @@ class VocabDB extends Dexie {
   reviews!: Table<ReviewLog, number>;
   studyDays!: Table<StudyDay, string>;
   meta!: Table<Meta, string>;
+  folders!: Table<Folder, number>;
 
   constructor() {
     super('vocab-app');
@@ -20,6 +21,11 @@ class VocabDB extends Dexie {
       reviews: '++id,wordId,day',
       studyDays: 'day',
       meta: 'key',
+    });
+    // v2: topic folders (many-to-many via words.folderIds).
+    this.version(2).stores({
+      folders: '++id,name',
+      words: '++id,deckId,[deckId+termKey],state,*folderIds',
     });
   }
 }

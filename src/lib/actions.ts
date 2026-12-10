@@ -29,14 +29,16 @@ export async function saveAttempt(w: Word, a: { phrase: string; mode: 'write' | 
   return next;
 }
 
-export async function loadSession(now = Date.now()): Promise<Session> {
+/** Today's SRS session; with folderId, only words in that folder. */
+export async function loadSession(now = Date.now(), folderId?: number): Promise<Session> {
   const today = dayKey(now);
-  const [words, todayAttempts, day, settings] = await Promise.all([
+  const [allWords, todayAttempts, day, settings] = await Promise.all([
     db.words.toArray(),
     db.attempts.where('day').equals(today).toArray(),
     db.studyDays.get(today),
     getSettings(),
   ]);
+  const words = folderId === undefined ? allWords : allWords.filter(w => w.folderIds?.includes(folderId));
   const practicedToday = new Set(todayAttempts.filter(a => a.correct).map(a => a.wordId));
   return buildSession(words, { practicedToday, newToday: day?.newWords ?? 0 }, settings, now);
 }

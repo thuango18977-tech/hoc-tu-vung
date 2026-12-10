@@ -96,3 +96,30 @@ tr.click { cursor: pointer; } tr.click:hover { background: var(--bg); }
 .chip.on { background: var(--accent); color: #fff; opacity: .7; cursor: default; }
 .chip .x { margin-left: 6px; opacity: .7; }
 .chip.on:not(:disabled) { cursor: pointer; }
+
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.folder-card { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.folder-name { font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+.folder-name:hover { color: var(--accent); }
+.pick-list { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.pick-row { display: flex; gap: 10px; align-items: baseline; padding: 7px 12px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+.pick-row:last-child { border-bottom: 0; }
+.pick-row:hover { background: var(--bg); }
+.bulk { position: sticky; top: 8px; z-index: 2; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+.seg button { border: 0; background: var(--panel); padding: 9px 16px; cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.choice { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 14px 16px; cursor: pointer; font-size: 17px; }
+.choice:hover:not(:disabled) { border-color: var(--accent); }
+.choice.right { background: var(--good-soft); border-color: var(--good); color: var(--good); font-weight: 600; }
+.choice.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.choice:disabled { cursor: default; }
+.verdict { padding: 10px 14px; border-radius: 10px; }
+.verdict.correct { background: var(--good-soft); color: var(--good); }
+.verdict.close { background: var(--mark); }
+.verdict.wrong { background: var(--bad-soft); color: var(--bad); }
+.flip { cursor: pointer; user-select: none; }
+.field-label { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+@media (max-width: 640px) { .choices { grid-template-columns: 1fr; } }
