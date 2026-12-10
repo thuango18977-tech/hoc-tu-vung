@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { alternatives, buildQuiz, checkTyped, pickWords, resolveDirection } from '../src/lib/drill';
+import { alternatives, buildQuiz, checkTyped, nextStreak, pickWords, planSteps, requeue, resolveDirection } from '../src/lib/drill';
 import type { Word } from '../src/lib/types';
 
 const w = (id: number, term: string, meaning: string, extra: Partial<Word> = {}): Word => ({
@@ -69,5 +69,38 @@ describe('pickWords', () => {
     expect(resolveDirection('mix', () => 0.1)).toBe('en');
     expect(resolveDirection('mix', () => 0.9)).toBe('vi');
     expect(resolveDirection('vi')).toBe('vi');
+  });
+});
+
+describe('combo rounds', () => {
+  const ws = Array.from({ length: 7 }, (_, i) => w(i + 1, 't' + (i + 1), 'm' + (i + 1)));
+  const show = (xs: { word: Word; kind: string }[]) => xs.map(s => `${s.kind[0]}${s.word.id}`).join(' ');
+
+  it('quizzes 5 words, then types the same 5, then the next round', () => {
+    expect(show(planSteps(ws, 'combo'))).toBe('q1 q2 q3 q4 q5 t1 t2 t3 t4 t5 q6 q7 t6 t7');
+  });
+  it('keeps single modes as one list', () => {
+    expect(show(planSteps(ws.slice(0, 3), 'type'))).toBe('t1 t2 t3');
+  });
+  it('asks a missed quiz word again before the typing part', () => {
+    const [head, ...rest] = planSteps(ws, 'combo').slice(2);
+    expect(show(requeue(rest, head))).toBe('q4 q5 q3 t1 t2 t3 t4 t5 q6 q7 t6 t7');
+  });
+  it('asks a missed typed word again before the next round', () => {
+    const [head, ...rest] = planSteps(ws, 'combo').slice(8);
+    expect(show(requeue(rest, head))).toBe('t5 t4 q6 q7 t6 t7');
+  });
+  it('puts a missed card last in a single mode or the last round', () => {
+    const [head, ...rest] = planSteps(ws.slice(0, 3), 'quiz');
+    expect(show(requeue(rest, head))).toBe('q2 q3 q1');
+    expect(requeue(rest, head).at(-1)!.retry).toBe(true);
+  });
+});
+
+describe('streak', () => {
+  it('counts correct answers in a row and keeps the best', () => {
+    let s = { current: 0, best: 0 };
+    for (const ok of [true, true, true, false, true]) s = nextStreak(s, ok);
+    expect(s).toEqual({ current: 1, best: 3 });
   });
 });

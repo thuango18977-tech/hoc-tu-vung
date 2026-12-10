@@ -124,3 +124,10 @@ tr.click { cursor: pointer; } tr.click:hover { background: var(--bg); }
 .field-label { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
 @media (max-width: 640px) { .choices { grid-template-columns: 1fr; } }
 a.chip { text-decoration: none; display: inline-block; }
+.streak { display: inline-block; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; color: var(--muted); }
+.streak.hot { color: #d9480f; border-color: #f08c4b; background: #fff4e6; }
+[data-theme='dark'] .streak.hot { background: #3b2416; }
+.streak.pop { animation: pop .5s ease-out; }
+@keyframes pop { 40% { transform: scale(1.35); } }
+.streak-msg { text-align: center; font-weight: 700; color: #d9480f; margin-bottom: 10px; animation: fadeout 2.2s forwards; }
+@keyframes fadeout { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
