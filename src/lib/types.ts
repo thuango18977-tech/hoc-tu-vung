@@ -49,6 +49,8 @@ export interface Word {
   /** Times the word was missed in listening/speaking practice, and when last. Missing on older records = 0. */
   missCount?: number;
   lastMissAt?: number;
+  /** When the user marked the word as remembered on "Từ hay sai"; misses and lapses before it no longer count. */
+  missResetAt?: number;
   source?: string;
   state: WordState;
   srs: SrsCard | null;

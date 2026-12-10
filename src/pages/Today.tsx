@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { db, getSettings } from '../lib/db';
 import { loadSession } from '../lib/actions';
+import { loadMistakes } from '../lib/leech';
 import { activeDays, computeStreak, dayKey } from '../lib/day';
 import { useKeys } from '../hooks/useKeys';
 import { Kbd, STATE_LABEL } from '../components/ui';
@@ -12,11 +13,11 @@ const STATES: WordState[] = ['mastered', 'practicing', 'remembering', 'new'];
 export default function Today() {
   const nav = useNavigate();
   const data = useLiveQuery(async () => {
-    const [session, days, words, settings] = await Promise.all([loadSession(), db.studyDays.toArray(), db.words.toArray(), getSettings()]);
+    const [session, days, words, settings, mistakes] = await Promise.all([loadSession(), db.studyDays.toArray(), db.words.toArray(), getSettings(), loadMistakes()]);
     const today = dayKey(Date.now());
     const counts = Object.fromEntries(STATES.map(s => [s, words.filter(w => w.state === s).length])) as Record<WordState, number>;
     return {
-      session, counts, total: words.length,
+      session, counts, total: words.length, mistakes: mistakes.length,
       streak: computeStreak(activeDays(days), today),
       minutes: Math.floor((days.find(d => d.day === today)?.seconds ?? 0) / 60),
       backupDue: words.length > 0 && (!settings.lastBackupAt || Date.now() - settings.lastBackupAt > 7 * 86400_000),
@@ -56,6 +57,11 @@ export default function Today() {
             {STATES.map(s => `${STATE_LABEL[s]} ${data.counts[s]}`).join(' · ')}
           </div>
         </div>
+      )}
+      {data.mistakes > 0 && (
+        <Link to="/mistakes" className="panel row spread mistakes-link">
+          <span>❗ <b>{data.mistakes}</b> từ bạn hay sai</span><span className="btn small-btn">Ôn từ hay sai →</span>
+        </Link>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { markMissed } from '../../lib/actions';
 import { BATCH_SIZE, buildQuiz, MODE_LABEL, nextStreak, planSteps, requeue, resolveDirection, type Direction, type DrillMode, type QuizQuestion, type Step, type Streak } from '../../lib/drill';
 import { useActiveTimer } from '../../hooks/useActiveTimer';
 import type { Word } from '../../lib/types';
@@ -43,7 +44,7 @@ export function SetupOptions({ setup, onChange }: { setup: DrillSetup; onChange:
 }
 
 type Item = Step & { dir: 'en' | 'vi'; key: string; quiz?: QuizQuestion };
-type Run = { queue: Item[]; total: number; done: number; missed: Map<number, Word>; seq: number; streak: Streak; rounds: number };
+type Run = { queue: Item[]; total: number; done: number; missed: Map<number, Word>; seq: number; streak: Streak; rounds: number; words: Word[] };
 
 const loadBest = () => Number(localStorage.getItem(BEST_KEY)) || 0;
 
@@ -51,8 +52,10 @@ const loadBest = () => Number(localStorage.getItem(BEST_KEY)) || 0;
  * Runs one practice round and its result screen.
  * all is the pool for quiz distractors; pick chooses the words of a new round.
  */
-export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 'Đổi chế độ' }: {
+export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 'Đổi chế độ', resultExtra }: {
   mode: DrillMode; dir: Direction; all: Word[]; pick: () => Word[]; onExit: () => void; exitLabel?: string;
+  /** Extra buttons on the result screen, given the words answered right the first time. */
+  resultExtra?: (rightFirstTime: Word[]) => ReactNode;
 }) {
   const makeItem = (step: Step, i: number): Item => {
     const d = resolveDirection(dir);
@@ -61,7 +64,7 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
   const newRun = (list: Word[]): Run => {
     const steps = planSteps(list, mode);
     return { queue: steps.map(makeItem), total: steps.length, done: 0, missed: new Map(), seq: 0,
-      streak: { current: 0, best: 0 }, rounds: Math.ceil(list.length / BATCH_SIZE) };
+      streak: { current: 0, best: 0 }, rounds: Math.ceil(list.length / BATCH_SIZE), words: list };
   };
   const [run, setRun] = useState<Run>(() => newRun(pick()));
   const [bestEver, setBestEver] = useState(loadBest);
@@ -69,7 +72,11 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
   const start = (only?: Word[]) => { const list = only ?? pick(); if (list.length) setRun(newRun(list)); };
 
   const cur = run.queue[0];
-  const answer = (ok: boolean) => setRun(r => {
+  const answer = (ok: boolean) => {
+    // Count the word on "Từ hay sai" once per round (no change to the SRS schedule).
+    const head = run.queue[0];
+    if (!ok && head && !run.missed.has(head.word.id!)) markMissed(head.word.id!, Date.now(), { pullDue: false }).catch(() => {});
+    setRun(r => {
     const [head, ...rest] = r.queue;
     if (!head) return r;
     const missed = new Map(r.missed);
@@ -79,7 +86,8 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
     const streak = nextStreak(r.streak, ok);
     if (streak.best > loadBest()) { localStorage.setItem(BEST_KEY, String(streak.best)); setBestEver(streak.best); }
     return { ...r, queue, done: ok ? r.done + 1 : r.done, missed, seq: r.seq + 1, streak };
-  });
+    });
+  };
 
   if (!cur) {
     const firstTry = (mode === 'combo' ? run.total / 2 : run.total) - run.missed.size;
@@ -90,6 +98,7 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
         <p className="muted" style={{ margin: 0 }}>{MODE_LABEL[mode]} · <b>{firstTry}/{run.missed.size + firstTry}</b> từ không sai lần nào</p>
         <p style={{ margin: 0 }}>🔥 Chuỗi đúng dài nhất lượt này: <b>{run.streak.best}</b> · Kỷ lục: <b>{bestEver}</b></p>
         {missed.length > 0 && <div className="small">Cần ôn thêm: {missed.map(w => w.term).join(', ')}</div>}
+        {resultExtra?.(run.words.filter(w => !run.missed.has(w.id!)))}
         <div className="row" style={{ justifyContent: 'center' }}>
           {missed.length > 0 && <button className="btn primary" onClick={() => start(missed)}>Luyện lại {missed.length} từ sai</button>}
           <button className={`btn ${missed.length ? '' : 'primary'}`} onClick={() => start()}>Luyện lượt mới</button>
