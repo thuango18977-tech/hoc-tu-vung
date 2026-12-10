@@ -32,6 +32,11 @@ class VocabDB extends Dexie {
 
 export const db = new VocabDB();
 
+// Every word carries the time of its last change, so two devices can tell which copy is newer when they sync.
+// A write that sets updatedAt itself (sync merge, restore) keeps that value.
+db.words.hook('creating', (_key, obj) => { if (obj.updatedAt === undefined) obj.updatedAt = Date.now(); });
+db.words.hook('updating', mods => ('updatedAt' in mods ? undefined : { updatedAt: Date.now() }));
+
 export const DEFAULT_SETTINGS: Settings = { newPerDay: 10, maxPractice: 5, theme: 'system' };
 
 export async function getSettings(): Promise<Settings> {

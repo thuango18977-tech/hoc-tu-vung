@@ -2,6 +2,7 @@ import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { PwaStatus } from './components/Pwa';
+import { useAutoSync } from './components/SyncPanel';
 import { migrateVocabulary1 } from './lib/folders';
 import { db, getSettings } from './lib/db';
 import { fillMissingLevels } from './lib/cefr';
@@ -75,6 +76,7 @@ export default function App() {
   useTheme();
   useEffect(() => { migrateVocabulary1().catch(e => console.error('Vocabulary 1 migration failed', e)); }, []);
   useCefrLevels();
+  useAutoSync();
   return (
     <div className="app">
       <nav className="nav">

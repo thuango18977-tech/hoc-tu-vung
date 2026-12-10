@@ -39,6 +39,8 @@ describe('activity', () => {
     await recordActivity('review', t);
     await recordActivity('newWord', t);
     await addSeconds(90, t);
-    expect(await db.studyDays.get('2026-12-07')).toEqual({ day: '2026-12-07', seconds: 90, reviews: 2, newWords: 1, attempts: 0 });
+    expect(await db.studyDays.get('2026-12-07')).toMatchObject({ day: '2026-12-07', seconds: 90, reviews: 2, newWords: 1, attempts: 0 });
+    const row = (await db.studyDays.get('2026-12-07'))!;
+    expect(Object.values(row.byDevice!)).toEqual([{ seconds: 90, reviews: 2, newWords: 1, attempts: 0 }]);
   });
 });

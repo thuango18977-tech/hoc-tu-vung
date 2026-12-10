@@ -54,6 +54,8 @@ export interface Word {
   srs: SrsCard | null;
   nextCollocation: number;
   createdAt: number;
+  /** Time of the last change (set automatically); used to pick the newer copy when syncing devices. */
+  updatedAt?: number;
 }
 
 export interface Attempt {
@@ -69,7 +71,9 @@ export interface Attempt {
 
 export interface ReviewLog { id?: number; wordId: number; grade: Grade; at: number; day: string }
 
-export interface StudyDay { day: string; seconds: number; reviews: number; newWords: number; attempts: number }
+export interface DayCounts { seconds: number; reviews: number; newWords: number; attempts: number }
+/** Totals for one day; byDevice keeps each device's share so syncing adds devices up instead of counting twice. */
+export interface StudyDay extends DayCounts { day: string; byDevice?: Record<string, DayCounts> }
 
 export interface Settings {
   newPerDay: number;

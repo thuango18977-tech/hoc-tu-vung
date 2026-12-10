@@ -11,6 +11,7 @@ import { addPicked } from '../lib/suggest';
 import { addForm, addWord } from '../lib/related';
 import { LEVELS, levelFor } from '../lib/cefr';
 import type { CefrLevel, Word } from '../lib/types';
+import { recordWordDeletion } from '../lib/sync';
 
 const blankWord = (deckId: number): Word => ({
   deckId, term: '', termKey: '', meaning: '', collocations: [], examples: [],
@@ -86,7 +87,8 @@ export default function WordEdit() {
   };
   const remove = async () => {
     if (!confirm(`Xóa từ "${w.term}" và toàn bộ lịch sử học của nó?`)) return;
-    await db.transaction('rw', db.words, db.attempts, db.reviews, async () => {
+    await db.transaction('rw', db.words, db.attempts, db.reviews, db.decks, db.meta, async () => {
+      await recordWordDeletion(w);
       await db.words.delete(id);
       await db.attempts.where('wordId').equals(id).delete();
       await db.reviews.where('wordId').equals(id).delete();
