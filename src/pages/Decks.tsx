@@ -71,15 +71,15 @@ export default function Decks() {
           );
         })}
       </div>
-      <div className="row" style={{ flexWrap: 'nowrap' }}>
+      <div className="row filter-row">
         <input type="text" placeholder="Tìm từ hoặc nghĩa…" value={q} onChange={e => setQ(e.target.value)} />
-        <select style={{ width: 220 }} value={state} onChange={e => setState(e.target.value as typeof state)}>
+        <select className="filter-state" value={state} onChange={e => setState(e.target.value as typeof state)}>
           <option value="all">Mọi trạng thái</option>
           {STATES.map(s => <option key={s} value={s}>{STATE_LABEL[s]}</option>)}
           <option value="missing">Thiếu collocation</option>
           <option value="starred">★ Đã đánh dấu sao</option>
         </select>
-        <select style={{ width: 160 }} aria-label="Lọc theo cấp độ" value={level} onChange={e => setLevel(e.target.value as typeof level)}>
+        <select className="filter-level" aria-label="Lọc theo cấp độ" value={level} onChange={e => setLevel(e.target.value as typeof level)}>
           <option value="all">Mọi cấp độ</option>
           {LEVELS.map(l => <option key={l} value={l}>{l} ({words.filter(w => w.level === l && (deckId === 'all' || w.deckId === deckId)).length})</option>)}
           <option value="none">Chưa rõ cấp</option>
