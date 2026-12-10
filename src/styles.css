@@ -63,7 +63,7 @@ kbd { font-family: inherit; font-size: 12px; border: 1px solid var(--line); bord
 .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 20px; }
 .progress > div { height: 100%; background: var(--accent); transition: width .2s; }
 
-input[type=text], input[type=number], textarea, select { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; }
+input[type=text], input[type=password], input[type=number], textarea, select { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; }
 textarea { min-height: 90px; resize: vertical; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
@@ -246,7 +246,7 @@ a.chip { text-decoration: none; display: inline-block; }
   .btn { padding: 10px 14px; }
   .btn.big { padding: 13px 20px; font-size: 17px; }
   table { font-size: 14px; display: block; overflow-x: auto; }
-  input[type=text], input[type=number], textarea, select { font-size: 16px; } /* no zoom-on-focus on iOS */
+  input[type=text], input[type=password], input[type=number], textarea, select { font-size: 16px; } /* no zoom-on-focus on iOS */
   .mode-tile { padding: 14px; font-size: 16px; }
   .pwa-toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
 

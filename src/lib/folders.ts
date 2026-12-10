@@ -1,5 +1,6 @@
 import { db } from './db';
 import type { Folder } from './types';
+import { recordFolderDeletion } from './sync';
 
 function cleanName(name: string): string {
   const n = name.trim().replace(/\s+/g, ' ');
@@ -30,7 +31,9 @@ export async function renameFolder(id: number, name: string): Promise<void> {
 
 /** Deletes the folder only; its words stay in their decks. */
 export async function deleteFolder(id: number): Promise<void> {
-  await db.transaction('rw', db.folders, db.words, async () => {
+  await db.transaction('rw', db.folders, db.words, db.meta, async () => {
+    const f = await db.folders.get(id);
+    if (f) await recordFolderDeletion(f.name);
     await db.words.where('folderIds').equals(id).modify(w => { w.folderIds = (w.folderIds ?? []).filter(x => x !== id); });
     await db.folders.delete(id);
   });

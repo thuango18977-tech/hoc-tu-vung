@@ -1,4 +1,5 @@
 import { db, saveSettings } from './db';
+import { exportSyncData } from './sync';
 
 const TABLES = ['decks', 'words', 'attempts', 'reviews', 'studyDays', 'meta', 'folders'] as const;
 const FORMAT = 'vocab-backup-v1';
@@ -7,6 +8,7 @@ export async function exportAll(): Promise<string> {
   await saveSettings({ lastBackupAt: Date.now() });
   const tables: Record<string, unknown[]> = {};
   for (const t of TABLES) tables[t] = await db.table(t).toArray();
+  tables.studyDays = (await exportSyncData()).tables.studyDays!; // with each device's share, so merging the file elsewhere adds up right
   return JSON.stringify({ format: FORMAT, exportedAt: Date.now(), tables });
 }
 
