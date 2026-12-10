@@ -52,7 +52,7 @@ export function normWord(s: string): string {
   return s.toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9'\-]/g, '').replace(/^['\-]+|['\-]+$/g, '');
 }
 
-const CONTRACTIONS: Record<string, string> = {
+export const CONTRACTIONS: Record<string, string> = {
   "don't": 'do not', "doesn't": 'does not', "didn't": 'did not', "can't": 'can not', cannot: 'can not',
   "won't": 'will not', "wouldn't": 'would not', "shouldn't": 'should not', "couldn't": 'could not',
   "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not',
@@ -85,7 +85,7 @@ function levenshtein<T>(a: T[], b: T[], eq: (x: T, y: T) => boolean = (x, y) => 
 }
 const chars = (s: string) => [...s];
 /** Two words count as the same when they differ by at most one letter (two for long words): a typo, not a different word. */
-const nearWord = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && levenshtein(chars(a), chars(b)) <= (a.length >= 8 ? 2 : 1));
+export const nearWord = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && levenshtein(chars(a), chars(b)) <= (a.length >= 8 ? 2 : 1));
 
 export interface TranslateResult {
   verdict: 'correct' | 'close' | 'wrong';

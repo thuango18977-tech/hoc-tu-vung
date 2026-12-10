@@ -8,6 +8,8 @@ import { MODE_LABEL, pickWords, type DrillMode } from '../lib/drill';
 import DrillRunner, { loadSetup, saveSetup, SetupOptions, type DrillSetup } from './drill/DrillRunner';
 import ModeGrid, { type StudyMode } from './drill/ModeGrid';
 import GrammarPractice from './grammar/GrammarPractice';
+import SentenceRunner from './listen/SentenceRunner';
+import { DictationCard, SpeakingCard } from './listen/SentenceCards';
 
 const isMode = (m: string | null): m is DrillMode => !!m && m in MODE_LABEL;
 
@@ -32,7 +34,7 @@ export default function FolderView() {
   const inFolder = words.filter(w => w.folderIds?.includes(id));
   const mode = params.get('mode');
   const updateSetup = (patch: Partial<DrillSetup>) => { const next = { ...setup, ...patch }; setSetup(next); saveSetup(next); };
-  const startMode = (m: StudyMode) => { if (m !== 'grammar') updateSetup({ mode: m }); setParams({ mode: m }); };
+  const startMode = (m: StudyMode) => { if (isMode(m)) updateSetup({ mode: m }); setParams({ mode: m }); };
   const back = <a href="#" onClick={e => { e.preventDefault(); setParams({}); }}>← 📁 {folder.name}</a>;
 
   if (mode === 'grammar' && inFolder.length) {
@@ -40,6 +42,18 @@ export default function FolderView() {
       <div className="stack">
         <div className="small">{back}</div>
         <GrammarPractice words={inFolder} title={`Ngữ pháp · ${folder.name}`} />
+      </div>
+    );
+  }
+
+  if ((mode === 'dictation' || mode === 'speaking') && inFolder.length) {
+    const dict = mode === 'dictation';
+    return (
+      <div className="stack">
+        <div className="small">{back}</div>
+        <SentenceRunner key={mode} words={inFolder} count={setup.count} exitLabel="Về thư mục" onExit={() => setParams({})}
+          title={`${dict ? 'Nghe chép' : 'Speaking'} · ${folder.name}`}
+          card={(item, done) => dict ? <DictationCard item={item} onDone={done} /> : <SpeakingCard item={item} onDone={done} />} />
       </div>
     );
   }

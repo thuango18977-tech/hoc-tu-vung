@@ -10,7 +10,7 @@ export const AUTO_NEXT_MS = 1200;
 type Done = (ok: boolean) => void;
 
 /** Shows the result; a right answer moves on by itself, a wrong one waits for Enter so the answer can be read. */
-function Result({ ok, auto = ok, children, onNext, onOverride }: { ok: boolean; auto?: boolean; children: ReactNode; onNext: () => void; onOverride?: () => void }) {
+export function Result({ ok, auto = ok, children, onNext, onOverride }: { ok: boolean; auto?: boolean; children: ReactNode; onNext: () => void; onOverride?: () => void }) {
   const btn = useRef<HTMLButtonElement>(null);
   const sent = useRef(false);
   const next = () => { if (!sent.current) { sent.current = true; onNext(); } };
