@@ -158,3 +158,26 @@ a.chip { text-decoration: none; display: inline-block; }
   .word-right { grid-column: 2 / 4; border-left: 0; padding-left: 0; }
   .word-actions { grid-column: 3; grid-row: 1; }
 }
+
+/* Grammar practice */
+.gr-kinds { display: flex; flex-direction: column; gap: 10px; }
+.gr-kind { display: flex; gap: 12px; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 16px; cursor: pointer; background: var(--panel); }
+.gr-kind.on { border-color: var(--accent); }
+.gr-kind input { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex: none; }
+.gr-kind-name { font-weight: 600; }
+.gr-err { color: var(--bad); font-weight: 600; }
+.gr-sentence { font-size: 22px; line-height: 2.1; text-align: center; }
+.gr-blank { border: 0; border-bottom: 2px solid var(--accent); background: var(--accent-soft); border-radius: 6px 6px 0 0; padding: 0 6px; text-align: center; font-size: 22px; margin: 0 2px; }
+.gr-blank:focus { outline: none; border-bottom-color: var(--text); }
+.gr-blank.right { border-bottom-color: var(--good); background: var(--good-soft); color: var(--good); font-weight: 600; }
+.gr-blank.wrong { border-bottom-color: var(--bad); background: var(--bad-soft); color: var(--bad); text-decoration: line-through; }
+.gr-answer { min-height: 58px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; border: 1.5px dashed var(--line); border-radius: 10px; padding: 10px; }
+.gr-answer.right { border-style: solid; border-color: var(--good); background: var(--good-soft); }
+.gr-answer.wrong { border-style: solid; border-color: var(--bad); background: var(--bad-soft); }
+.gr-bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.gr-chip { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 14px; font-size: 17px; cursor: pointer; }
+.gr-chip:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.gr-chip:disabled { opacity: .25; cursor: default; }
+.gr-model { font-size: 18px; }
+.gr-end { font-size: 20px; font-weight: 700; margin-left: -4px; }
+.gr-miss { color: var(--bad); text-decoration: underline wavy; text-underline-offset: 4px; }
