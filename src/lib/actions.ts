@@ -13,7 +13,7 @@ export async function learnWord(w: Word, now = Date.now()): Promise<Word> {
 }
 
 export async function reviewWord(w: Word, grade: Grade, now = Date.now()): Promise<Word> {
-  const next = afterReview(w, grade, now);
+  const next = afterReview(w, grade, now, await getSettings());
   await db.words.put(next);
   await db.reviews.add({ wordId: w.id!, grade, at: now, day: dayKey(now) });
   await recordActivity('review', now);
@@ -40,7 +40,7 @@ export async function loadSession(now = Date.now(), folderId?: number): Promise<
   ]);
   const words = folderId === undefined ? allWords : allWords.filter(w => w.folderIds?.includes(folderId));
   const practicedToday = new Set(todayAttempts.filter(a => a.correct).map(a => a.wordId));
-  return buildSession(words, { practicedToday, newToday: day?.newWords ?? 0 }, settings, now);
+  return buildSession(words, { practicedToday, newToday: day?.newWords ?? 0, reviewsToday: day?.reviews ?? 0 }, settings, now);
 }
 
 /** Flips the star mark of a word, reading the stored record so other fields are never overwritten. */

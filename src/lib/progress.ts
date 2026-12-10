@@ -1,4 +1,4 @@
-import { applyReview, initSrs, intervalDays } from './srs';
+import { applyReview, initSrs, intervalDays, type SrsParams } from './srs';
 import type { Attempt, Grade, Word } from './types';
 
 export const PRACTICE_AFTER_DAYS = 3;
@@ -8,8 +8,8 @@ export function afterLearn(w: Word, now: number): Word {
   return { ...w, state: 'remembering', srs: initSrs(now) };
 }
 
-export function afterReview(w: Word, grade: Grade, now: number): Word {
-  const srs = applyReview(w.srs ?? initSrs(now), grade, now);
+export function afterReview(w: Word, grade: Grade, now: number, params?: SrsParams): Word {
+  const srs = applyReview(w.srs ?? initSrs(now), grade, now, params);
   let state = w.state;
   if (state === 'mastered' && grade === 1) state = 'remembering';
   else if (state === 'remembering' && intervalDays(srs) >= PRACTICE_AFTER_DAYS) state = 'practicing';

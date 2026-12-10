@@ -6,6 +6,7 @@ import { englishVoices, setVoice, speak } from '../lib/speech';
 import { dayKey } from '../lib/day';
 import { InstallPanel } from '../components/Pwa';
 import { SyncPanel } from '../components/SyncPanel';
+import { FsrsPanel } from '../components/FsrsPanel';
 
 export default function SettingsPage() {
   const s = useLiveQuery(getSettings);
@@ -58,6 +59,8 @@ export default function SettingsPage() {
           </select>
         </label>
       </div>
+      <h2>Lịch ôn (FSRS)</h2>
+      <div className="panel"><FsrsPanel s={s} /></div>
       <h2>Cài lên điện thoại</h2>
       <div className="panel stack"><InstallPanel /></div>
       <h2>Đồng bộ máy tính ↔ điện thoại</h2>

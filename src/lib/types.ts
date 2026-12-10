@@ -83,6 +83,16 @@ export interface Settings {
   voiceURI?: string;
   theme: 'light' | 'dark' | 'system';
   lastBackupAt?: number;
+  /** FSRS target retention (0.70–0.97): higher = more reviews, better recall. */
+  retention: number;
+  /** Most SRS reviews per day; 0 = no limit. The rest wait for the next day, most-forgotten first. */
+  maxReviews: number;
+  /** Longest gap between reviews, in days. */
+  maxInterval: number;
+  /** Spread due dates a little so reviews don't pile up on one day. */
+  fuzz: boolean;
+  /** FSRS weights from "Tối ưu"; missing = FSRS defaults. */
+  fsrsW?: number[];
 }
 
 export type ImportWord = Pick<Word, 'term' | 'meaning' | 'ipa' | 'pos' | 'collocations' | 'examples' | 'forms' | 'synonyms' | 'antonyms' | 'source'> & { folders?: string[]; level?: CefrLevel };
