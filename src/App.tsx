@@ -81,8 +81,8 @@ export default function App() {
   return (
     <div className="app">
       <nav className="nav">
-        <div className="brand">Học từ vựng</div>
-        {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
+        <div className="brand"><span className="brand-mark" aria-hidden="true">Aa</span>Học từ vựng</div>
+        {NAV.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'}><span className="nav-icon" aria-hidden="true">{icon}</span>{label}</NavLink>)}
       </nav>
       <MobileNav />
       <main className="main"><div className="content">
