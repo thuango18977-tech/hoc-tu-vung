@@ -123,3 +123,4 @@ tr.click { cursor: pointer; } tr.click:hover { background: var(--bg); }
 .flip { cursor: pointer; user-select: none; }
 .field-label { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
 @media (max-width: 640px) { .choices { grid-template-columns: 1fr; } }
+a.chip { text-decoration: none; display: inline-block; }

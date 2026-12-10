@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasMeaning, lookup, mergeSenses, normIpa, parseEnWiktionary, parseFreeDict, parseViWiktionary, rankProns, stripWiki, toggleMeaning } from '../src/lib/dictionary';
+import { dictLinks, hasMeaning, lookup, mergeSenses, rankByAgreement, normIpa, parseEnWiktionary, parseFreeDict, parseViWiktionary, rankProns, stripWiki, toggleMeaning } from '../src/lib/dictionary';
 
 const VI = `{{-eng-}}
 {{-pron-}}
@@ -72,7 +72,8 @@ describe('dictionary parsers', () => {
   });
   it('parseEnWiktionary reads Vietnamese translations and IPA with accents', () => {
     const r = parseEnWiktionary(EN);
-    expect(r.senses).toEqual([{ pos: 'noun', vi: ['hiệu quả', 'năng suất', 'hiệu suất'], en: [] }]);
+    expect(r.senses).toEqual([{ pos: 'noun', vi: ['hiệu quả', 'năng suất', 'hiệu suất'], en: [], hints: {
+      'hiệu quả': 'extent to which time is well used', 'năng suất': 'extent to which time is well used', 'hiệu suất': 'ratio of output to input' } }]);
     expect(r.ipa).toEqual([{ ipa: '/ɪˈfɪʃ.ən.si/', accent: 'UK' }, { ipa: '/əˈfɪʃ.ən.si/', accent: 'US' }]);
   });
   it('parseFreeDict reads IPA with accent/audio, definitions and examples', () => {
@@ -129,5 +130,91 @@ describe('en.wiktionary edge cases', () => {
   it('handles links inside translations and skips Han characters', () => {
     const r = parseEnWiktionary('==English==\n===Verb===\n* Vietnamese: {{t|vi|[[yêu]] [[thương]]}}, {{t|vi|愛}}, {{t+|vi|yêu|tr=x}}');
     expect(r.senses).toEqual([{ pos: 'verb', vi: ['yêu thương', 'yêu'], en: [] }]);
+  });
+});
+
+describe('vi.wiktionary layouts seen on the live site', () => {
+  it('reads the old layout with {{IPA-old}}, {{-tr-verb-}}, labels and bilingual examples', () => {
+    const r = parseViWiktionary(`{{-eng-}}
+{{-pron-}}
+* [[Wiktionary:IPA|IPA]]: {{IPA-old|/ˈstrɛs/}}
+{{-noun-}}
+'''stress'''  {{IPA-old|/ˈstrɛs/}}
+# Sự [[căng thẳng]].
+#: ''to lay '''stress''' on something'' —  nhấn mạnh một điều gì
+# {{term|Kỹ thuật}} Ứng [[suất]].
+{{-expr-}}
+* '''times of stress''': [[lúc]] [[khẩn trương]].
+{{-tr-verb-}}
+'''stress''' ''ngoại động từ''
+# [[nhấn mạnh|Nhấn mạnh]] (một âm, một điểm... ).
+{{-ref-}}
+{{R:FVDP}}
+{{-fra-}}
+{{-noun-}}
+# không lấy`);
+    expect(r.ipa).toEqual(['/ˈstrɛs/']);
+    expect(r.senses).toEqual([
+      { pos: 'noun', vi: ['sự căng thẳng', '(Kỹ thuật) ứng suất'], en: [] },
+      { pos: 'verb', vi: ['nhấn mạnh (một âm, một điểm... )'], en: [] },
+    ]);
+    expect(r.examples).toEqual([{ en: 'To lay stress on something', vi: 'Nhấn mạnh một điều gì' }]);
+  });
+  it('reads the new layout with {{langname}}, {{section}}, {{IPA4}} and {{ux}}', () => {
+    const r = parseViWiktionary(`{{also|Issue}}
+=={{langname|en}}==
+==={{section|pron}}===
+** {{IPA4|en|/ˈɪʃuː/|a=yod-coalescence}}, {{enPR|ĭsho͞o}}
+==={{section|n}}===
+{{en-noun}}
+# Sự [[phát]] [[ra]]; sự [[phát hành]]; sự đưa [[ra]].
+#: {{ux|en|The latest '''issue''' of a weekly.|Số mới nhất của một tờ báo hàng tuần.}}
+# [[vấn đề|Vấn đề]] đang tranh cãi, đang kiện cáo; [[vấn đề]] [[chín muồi]] có thể quyết định.
+==={{section|v}}===
+# Phát hành, đưa ra.
+=={{langname|fr}}==
+==={{section|n}}===
+# không lấy`);
+    expect(r.ipa).toEqual(['/ˈɪʃuː/']);
+    expect(r.senses).toEqual([
+      { pos: 'noun', vi: ['sự phát ra', 'sự phát hành', 'sự đưa ra', 'vấn đề đang tranh cãi, đang kiện cáo', 'vấn đề chín muồi có thể quyết định'], en: [] },
+      { pos: 'verb', vi: ['phát hành', 'đưa ra'], en: [] },
+    ]);
+    expect(r.examples).toEqual([{ en: 'The latest issue of a weekly.', vi: 'Số mới nhất của một tờ báo hàng tuần.' }]);
+  });
+  it('en.wiktionary translations carry the English sense they belong to', () => {
+    const r = parseEnWiktionary(`==English==
+===Noun===
+====Translations====
+{{trans-top-see|(physics) internal force across a boundary per area|tension}}
+* Vietnamese: {{t+|vi|áp lực}} ({{t|vi|壓力}})
+{{trans-top|emotional pressure}}
+* Vietnamese: {{t+|vi|áp lực}}, {{t+|vi|căng thẳng}}
+{{trans-bottom}}`);
+    expect(r.senses).toEqual([{ pos: 'noun', vi: ['áp lực', 'căng thẳng'], en: [],
+      hints: { 'áp lực': '(physics) internal force across a boundary per area', 'căng thẳng': 'emotional pressure' } }]);
+    expect(mergeSenses([{ pos: 'noun', vi: ['Căng thẳng'], en: [] }], r.senses)[0].hints).toEqual({
+      'áp lực': '(physics) internal force across a boundary per area', 'Căng thẳng': 'emotional pressure' });
+  });
+  it('dictLinks opens Cambridge and Oxford searches', () => {
+    const l = dictLinks(' Give Up ');
+    expect(l.map(x => x.label)).toEqual(['Cambridge Anh–Việt', 'Cambridge Anh–Anh', 'Oxford Learner’s']);
+    expect(l[0].url).toBe('https://dictionary.cambridge.org/search/direct/?datasetsearch=english-vietnamese&q=give+up');
+    expect(dictLinks('  ')).toEqual([]);
+  });
+});
+
+describe('rankByAgreement', () => {
+  it('puts meanings both dictionaries give first, shorter form first', () => {
+    const vi = [{ pos: 'noun', vi: ['sự phát ra', 'số báo (in ra)', 'vấn đề đang tranh cãi, đang kiện cáo'], en: [] }];
+    const en = [{ pos: 'noun', vi: ['vấn đề', 'số', 'kỳ'], en: [] }];
+    const [r] = rankByAgreement(mergeSenses(vi, en), vi, en);
+    expect(r.agreed).toEqual(['vấn đề', 'vấn đề đang tranh cãi, đang kiện cáo']);
+    expect(r.vi.slice(0, 2)).toEqual(['vấn đề', 'vấn đề đang tranh cãi, đang kiện cáo']);
+    expect(r.vi).toHaveLength(6);
+  });
+  it('leaves senses without agreement alone', () => {
+    const vi = [{ pos: 'verb', vi: ['cầm', 'nắm'], en: [] }];
+    expect(rankByAgreement(vi, vi, [])).toEqual(vi);
   });
 });
