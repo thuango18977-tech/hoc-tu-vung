@@ -16,15 +16,15 @@ const ICONS = {
   dictation: <I><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></I>,
 };
 
-export type StudyMode = DrillMode | 'grammar' | 'dictation' | 'speaking';
+export type StudyMode = DrillMode | 'grammar' | 'dictation' | 'speaking' | 'reading' | 'talk';
 type Tile = { key: keyof typeof ICONS; label: string; mode?: StudyMode; hint?: string; badge?: string };
 /** Same order as the design: Kết hợp, Speaking, Hội thoại / Ngữ pháp, Đọc hiểu, Học / Test/Game, Nghe chép. */
 const TILES: Tile[] = [
   { key: 'combo', label: 'Kết hợp', mode: 'combo', badge: 'Đề xuất', hint: 'Lượt 5 từ: trắc nghiệm rồi gõ lại nghĩa' },
   { key: 'speaking', label: 'Speaking', mode: 'speaking', hint: 'Nói lại câu mẫu, rồi tự nói một câu có dùng từ' },
-  { key: 'talk', label: 'Hội thoại' },
+  { key: 'talk', label: 'Hội thoại', mode: 'talk', hint: 'Hội thoại theo kịch bản, bạn nói hoặc gõ câu đáp có dùng từ' },
   { key: 'grammar', label: 'Ngữ pháp', mode: 'grammar', hint: 'Dịch câu, điền từ, sắp xếp câu từ câu ví dụ' },
-  { key: 'reading', label: 'Đọc hiểu' },
+  { key: 'reading', label: 'Đọc hiểu', mode: 'reading', hint: 'Đọc đoạn văn ghép từ câu ví dụ, đoán nghĩa theo ngữ cảnh' },
   { key: 'learn', label: 'Học', mode: 'flashcard', hint: 'Lật thẻ, tự đánh giá nhớ hay chưa' },
   { key: 'test', label: 'Test/Game', hint: 'Trắc nghiệm hoặc gõ nghĩa' },
   { key: 'dictation', label: 'Nghe Chép', mode: 'dictation', hint: 'Nghe câu ví dụ có collocation rồi gõ lại' },
