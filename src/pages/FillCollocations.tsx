@@ -6,6 +6,7 @@ import CollocationSuggest from '../components/CollocationSuggest';
 import { addPicked } from '../lib/suggest';
 import RelatedSuggest from '../components/RelatedSuggest';
 import PhrasalSuggest from '../components/PhrasalSuggest';
+import { fillWordExamples } from '../lib/examples';
 import { addForm, addWord } from '../lib/related';
 import type { Word } from '../lib/types';
 import { Speak } from '../components/ui';
@@ -30,6 +31,8 @@ export default function FillCollocations() {
       const stored = await db.words.get(wordId);
       if (stored) await db.words.update(wordId, fn(stored));
     });
+    // Example sentences (with Vietnamese) for what was just added, in the background.
+    fillWordExamples(wordId).catch(() => {});
   };
 
   if (!queue) return null;

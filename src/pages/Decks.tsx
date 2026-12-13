@@ -7,6 +7,7 @@ import { STATE_LABEL, StatePill } from '../components/ui';
 import { toggleStar } from '../lib/actions';
 import { speak } from '../lib/speech';
 import { LEVELS } from '../lib/cefr';
+import { ExampleBackfill } from '../components/ExampleBackfill';
 import type { CefrLevel, Word, WordState } from '../lib/types';
 
 const STATES: WordState[] = ['new', 'remembering', 'practicing', 'mastered'];
@@ -61,6 +62,7 @@ export default function Decks() {
           <Link className="btn primary" to={`/fill${deckId === 'all' ? '' : `?deck=${deckId}`}`}>Chọn collocation gợi ý</Link>
         </div>
       )}
+      <ExampleBackfill words={words} />
       <div className="row">
         {decks.map(d => {
           const ws = words.filter(w => w.deckId === d.id);
