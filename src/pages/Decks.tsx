@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useMemo, useState, type SyntheticEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../lib/db';
@@ -8,6 +8,7 @@ import { toggleStar } from '../lib/actions';
 import { speak } from '../lib/speech';
 import { LEVELS } from '../lib/cefr';
 import { ExampleBackfill } from '../components/ExampleBackfill';
+import { openIssues } from './SenseCheck';
 import type { CefrLevel, Word, WordState } from '../lib/types';
 
 const STATES: WordState[] = ['new', 'remembering', 'practicing', 'mastered'];
@@ -63,6 +64,7 @@ export default function Decks() {
         </div>
       )}
       <ExampleBackfill words={words} />
+      <SenseBanner words={words} />
       <div className="row">
         {decks.map(d => {
           const ws = words.filter(w => w.deckId === d.id);
@@ -158,6 +160,18 @@ function WordCard({ w, picked, deck, onPick, onOpen }: { w: Word; picked: boolea
           aria-pressed={!!w.starred} onClick={() => toggleStar(w.id!)}><StarIcon on={!!w.starred} /></button>
         <button className="word-icon" title="Phát âm" aria-label={`Phát âm ${w.term}`} onClick={() => speak(w.term)}><SpeakerIcon /></button>
       </div>
+    </div>
+  );
+}
+
+/** How many saved meanings / example sentences look wrong by the free sense rules, with a link to review them. */
+function SenseBanner({ words }: { words: Word[] }) {
+  const n = useMemo(() => openIssues(words).reduce((k, x) => k + x.issues.length, 0), [words]);
+  if (!n) return null;
+  return (
+    <div className="warn row spread">
+      <span>{n} nghĩa / câu ví dụ có thể sai nghĩa.</span>
+      <Link className="btn primary" to="/check">Kiểm tra nghĩa</Link>
     </div>
   );
 }

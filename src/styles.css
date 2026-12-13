@@ -418,3 +418,8 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .mk-tag.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .ex-for { margin: -4px 0 6px 14px; padding: 4px 0 4px 12px; border-left: 2px solid var(--accent-line); font-size: 15px; line-height: 1.5; }
 .ex-for .tiny { font-size: 13px; }
+
+/* Free sense check: example fits / may be another sense. */
+.sense-ok { color: var(--good); font-size: .85em; }
+.sense-off { color: var(--bad); font-size: .85em; }
+.sense-issue { border-top: 1px solid var(--line, rgba(127,127,127,.25)); padding-top: 8px; display: grid; gap: 4px; }
