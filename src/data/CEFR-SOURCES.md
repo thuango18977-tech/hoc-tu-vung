@@ -22,3 +22,10 @@ d hạn định, o đại, u số, i thán, x khác), chữ số là cấp (1 = 
 
 Không dùng Oxford 3000/5000 hay English Vocabulary Profile (Cambridge) vì hai danh sách đó giữ bản quyền và
 không cho phép đóng gói lại dữ liệu.
+
+## Câu ví dụ Anh–Việt (public/data/tatoeba-en-vi.json)
+
+- Nguồn: [Tatoeba](https://tatoeba.org), bản xuất theo ngôn ngữ (`eng_sentences`, `vie_sentences`, `vie-eng_links`) tại https://downloads.tatoeba.org/exports/per_language/.
+- Giấy phép: CC BY 2.0 FR (một số câu CC0). Ghi nguồn trong app ở Cài đặt → Tra từ điển.
+- Mỗi câu tiếng Anh (≤ 25 từ) giữ một bản dịch tiếng Việt do người dịch (bản ngắn nhất nếu có nhiều). Định dạng: `[id câu tiếng Anh, en, vi]`.
+- Cập nhật: GitHub → Actions → "Update Tatoeba English–Vietnamese data" → Run workflow (chạy `scripts/build-tatoeba.mjs`).

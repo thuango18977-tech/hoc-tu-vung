@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { dictLinks, hasMeaning, lookup, type DictResult } from '../lib/dictionary';
 import { translateVi } from '../lib/suggest';
+import { refreshFetch } from '../lib/httpcache';
 import type { Example } from '../lib/types';
 import { Speak } from './ui';
 
@@ -22,7 +23,7 @@ const play = (src: string) => { new Audio(src).play().catch(() => {}); };
 /** Looks the term up in the dictionaries: IPA, Vietnamese meanings by part of speech, and context sentences. */
 export default function DictionarySuggest(p: Props) {
   const [res, setRes] = useState<DictResult | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'more' | 'error'>('idle');
   const [picking, setPicking] = useState<string>('');
   const [allEn, setAllEn] = useState(false);
   const run = useRef(0);
@@ -30,15 +31,16 @@ export default function DictionarySuggest(p: Props) {
   const auto = useRef(p.autoLoad);
   auto.current = p.autoLoad;
 
-  const load = async () => {
+  const load = async (fresh = false) => {
     if (!key) return;
     const id = ++run.current;
     setStatus('loading'); setRes(null);
     try {
-      const r = await lookup(p.term);
+      // Meanings show as soon as the dictionaries answer; online sentences are added when they arrive.
+      const r = await lookup(p.term, fresh ? refreshFetch : undefined, part => { if (id === run.current) { setRes(part); setStatus('more'); } });
       if (id === run.current) { setRes(r); setStatus('idle'); }
     } catch {
-      if (id === run.current) setStatus('error');
+      if (id === run.current) { setRes(null); setStatus('error'); }
     }
   };
 
@@ -63,9 +65,10 @@ export default function DictionarySuggest(p: Props) {
     <div className="suggest">
       <div className="row spread">
         <b className="small">Từ điển: “{p.term.trim()}”</b>
-        <button className="btn small-btn" onClick={load} disabled={status === 'loading'}>{res ? 'Tra lại' : 'Tra từ'}</button>
+        <button className="btn small-btn" onClick={() => load(!!res)} disabled={status === 'loading'}>{res ? 'Tra lại' : 'Tra từ'}</button>
       </div>
       {status === 'loading' && <div className="muted small">Đang tra từ điển…</div>}
+      {status === 'more' && <div className="muted tiny">Đang tìm thêm câu ví dụ trên Tatoeba…</div>}
       {status === 'error' && <div className="warn small">Không tra được (cần kết nối mạng). Bạn vẫn có thể tự nhập.</div>}
       {empty && <div className="muted small">Không tìm thấy từ này trong từ điển. Kiểm tra chính tả, hoặc thử dạng gốc của từ.</div>}
       {res && !empty && (

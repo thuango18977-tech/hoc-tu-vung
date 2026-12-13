@@ -56,12 +56,12 @@ function useExtraSentences(word: Word | undefined) {
       const k = sentenceKey(f.word);
       const hit = cached(k);
       if (hit) now[k] = hit;
-      else jobs.push({ k, run: () => fetchSentences(f.word, fetch, 3).catch(() => []) });
+      else jobs.push({ k, run: () => fetchSentences(f.word, undefined, 3).catch(() => []) });
     }
     setExtra(now);
     if (!jobs.length) return;
     setLoading(jobs.length);
-    mapLimit(jobs, 2, async j => {
+    mapLimit(jobs, 4, async j => {
       const list = await j.run().catch(() => [] as Example[]);
       store(j.k, list);
       return { k: j.k, list };
@@ -95,7 +95,7 @@ function useViTranslations(texts: string[]): Record<string, string> {
       if (c !== null) now[t] = c; else todo.push(t);
     }
     setMt(m => ({ ...m, ...now }));
-    mapLimit(todo, 2, async t => {
+    mapLimit(todo, 4, async t => {
       const vi = await translateVi(t);
       try { localStorage.setItem(MT_PREFIX + t, JSON.stringify({ at: Date.now(), vi })); } catch { /* storage full */ }
       return { t, vi };

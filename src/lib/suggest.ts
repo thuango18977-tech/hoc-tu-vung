@@ -4,6 +4,8 @@
  * - Tatoeba (api.tatoeba.org): real example sentences (CC BY 2.0 FR), with Vietnamese translations when they exist.
  * - Google Translate web endpoint, then MyMemory (api.mymemory.translated.net): machine translation to Vietnamese.
  */
+import { cachedFetch } from './httpcache';
+import { findSentences, humanVi } from './corpus';
 import type { Collocation, Example, Word } from './types';
 
 export interface DatamuseWord { word: string; score?: number; tags?: string[] }
@@ -70,7 +72,7 @@ async function getJson(f: Fetch, url: string): Promise<any> {
 }
 
 /** Single words are queried directly; for a multi-word term we look at its edge words. */
-export async function fetchSuggestions(term: string, f: Fetch = fetch): Promise<Suggestion[]> {
+export async function fetchSuggestions(term: string, f: Fetch = cachedFetch): Promise<Suggestion[]> {
   const t = term.trim();
   if (!t) return [];
   const parts = t.split(/\s+/);
@@ -82,7 +84,10 @@ export async function fetchSuggestions(term: string, f: Fetch = fetch): Promise<
   return buildSuggestions(t, before, after);
 }
 
-export async function fetchExample(phrase: string, f: Fetch = fetch): Promise<Example | null> {
+export async function fetchExample(phrase: string, f: Fetch = cachedFetch): Promise<Example | null> {
+  // The bundled sentences (human Vietnamese, no network) first.
+  const local = (await findSentences(phrase, 1))[0];
+  if (local) return local;
   // One request (Tatoeba can take ~10 s): English sentences with all their translations; pickExample prefers a Vietnamese one.
   const url = `https://api.tatoeba.org/unstable/sentences?lang=eng&sort=relevance&limit=10&showtrans=all&q=${encodeURIComponent(`"${phrase}"`)}`;
   try {
@@ -91,8 +96,8 @@ export async function fetchExample(phrase: string, f: Fetch = fetch): Promise<Ex
   } catch { return null; }
 }
 
-/** Several sentences that contain `word` as a whole word, those with a Vietnamese translation first. */
-export async function fetchSentences(word: string, f: Fetch = fetch, max = 8): Promise<Example[]> {
+/** Sentences from the Tatoeba API that contain `word` as a whole word, those with a Vietnamese translation first. */
+export async function fetchSentencesOnline(word: string, f: Fetch = cachedFetch, max = 8): Promise<Example[]> {
   const w = word.trim();
   if (!w) return [];
   const url = `https://api.tatoeba.org/unstable/sentences?lang=eng&sort=relevance&limit=20&showtrans=all&q=${encodeURIComponent(`"${w}"`)}`;
@@ -102,6 +107,28 @@ export async function fetchSentences(word: string, f: Fetch = fetch, max = 8): P
   const vi = (s: TatoebaSentence) => (s.translations ?? []).flat().find(x => x.lang === 'vie')?.text ?? '';
   const list: TatoebaSentence[] = (j.data ?? []).filter((s: TatoebaSentence) => re.test(s.text) && s.text.split(/\s+/).length <= 20);
   return list.map(s => ({ en: s.text, vi: vi(s) })).sort((a, b) => Number(!a.vi) - Number(!b.vi)).slice(0, max);
+}
+
+/** Merges sentence lists, keeping the first copy of each English sentence. */
+export function mergeExampleLists(max: number, ...lists: Example[][]): Example[] {
+  const out: Example[] = [];
+  for (const list of lists) for (const x of list) if (!out.some(e => e.en.toLowerCase() === x.en.toLowerCase())) out.push(x);
+  return out.slice(0, max);
+}
+
+/**
+ * Several sentences that contain `word`: the bundled ones (instant, human Vietnamese) first; the Tatoeba API is asked
+ * only when they are fewer than `max`. Throws only when the API fails and nothing was found locally.
+ */
+export async function fetchSentences(word: string, f: Fetch = cachedFetch, max = 8): Promise<Example[]> {
+  const local = await findSentences(word, max);
+  if (local.length >= max) return local;
+  try {
+    return mergeExampleLists(max, local, await fetchSentencesOnline(word, f, max));
+  } catch (e) {
+    if (local.length) return local;
+    throw e;
+  }
 }
 
 const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
@@ -143,11 +170,14 @@ async function myMemoryVi(text: string, f: Fetch): Promise<string> {
   } catch { return ''; }
 }
 
-/** Machine translation English → Vietnamese: Google first, MyMemory as fallback. Returns '' when neither gives
+/** English → Vietnamese: a person's translation from the bundled Tatoeba sentences if this exact sentence is there,
+ *  else machine translation, Google first, MyMemory as fallback. Returns '' when neither gives
  *  plausible Vietnamese, so the user can type it. */
-export async function translateVi(text: string, f: Fetch = fetch): Promise<string> {
+export async function translateVi(text: string, f: Fetch = cachedFetch): Promise<string> {
   const t = text.trim();
   if (!t) return '';
+  const human = await humanVi(t);
+  if (human) return human;
   return plausibleVi(t, await googleVi(t, f)) || plausibleVi(t, await myMemoryVi(t, f));
 }
 

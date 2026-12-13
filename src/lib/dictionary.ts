@@ -5,8 +5,10 @@
  * - English Wiktionary (en.wiktionary.org): Vietnamese translations grouped by sense, and IPA as a fallback.
  * - Tatoeba (via suggest.ts): real sentences, with Vietnamese translations when they exist.
  */
+import { cachedFetch } from './httpcache';
 import type { Example } from './types';
-import { fetchSentences } from './suggest';
+import { fetchSentencesOnline } from './suggest';
+import { findSentences } from './corpus';
 
 type Fetch = typeof fetch;
 
@@ -259,34 +261,48 @@ async function wikitext(f: Fetch, host: string, title: string): Promise<string> 
   return typeof j?.parse?.wikitext === 'string' ? j.parse.wikitext : '';
 }
 
-/** Looks a word up in all sources at once; any source may fail. Throws only when every source failed. */
-export async function lookup(term: string, f: Fetch = fetch): Promise<DictResult> {
+/**
+ * Looks a word up in all sources at once (answers are cached, see httpcache.ts); any source may fail.
+ * The dictionaries usually answer in about a second, the Tatoeba API can take ten: `onPartial` gets the result
+ * without the online sentences as soon as the dictionaries and the bundled sentences are in, so the page can show it.
+ * Throws only when every source failed and nothing was found in the bundled sentences.
+ */
+export async function lookup(term: string, f: Fetch = cachedFetch, onPartial?: (r: DictResult) => void): Promise<DictResult> {
   const t = term.trim();
   const empty: DictResult = { prons: [], senses: [], examples: [] };
   if (!t) return empty;
   const q = t.toLowerCase();
-  const [fd, vi, en, tat] = await Promise.allSettled([
+  const dicts = Promise.allSettled([
     getJson(f, `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(q)}`).catch(e => {
       if (String(e).includes('404')) return []; throw e;
     }),
     wikitext(f, 'vi.wiktionary.org', q),
     wikitext(f, 'en.wiktionary.org', q),
-    fetchSentences(t, f, 8),
   ]);
-  if ([fd, vi, en, tat].every(r => r.status === 'rejected')) throw new Error('offline');
+  const online = fetchSentencesOnline(t, f, 8).then(v => ({ ok: true as const, v }), () => ({ ok: false as const, v: [] as Example[] }));
+  const [[fd, vi, en], local] = await Promise.all([dicts, findSentences(t, 8)]);
   const free = fd.status === 'fulfilled' ? parseFreeDict(fd.value) : { prons: [], senses: [], examples: [] };
   const viP = vi.status === 'fulfilled' ? parseViWiktionary(vi.value) : { ipa: [], senses: [], examples: [] };
   const enP = en.status === 'fulfilled' ? parseEnWiktionary(en.value) : { ipa: [], senses: [] };
   const prons = rankProns([...free.prons, ...enP.ipa, ...viP.ipa.map(ipa => ({ ipa, accent: '' }))]);
   const senses = rankByAgreement(mergeSenses(viP.senses, enP.senses, free.senses), viP.senses, enP.senses)
     .filter(s => s.vi.length || s.en.length);
-  const examples: Example[] = [];
-  const add = (x: Example) => { if (!examples.some(e => e.en.toLowerCase() === x.en.toLowerCase())) examples.push(x); };
-  for (const x of tat.status === 'fulfilled' ? tat.value : []) if (x.vi) add(x);
-  for (const x of viP.examples) add(x);
-  for (const en of free.examples) add({ en: en.charAt(0).toUpperCase() + en.slice(1), vi: '' });
-  for (const x of tat.status === 'fulfilled' ? tat.value : []) if (!x.vi) add(x);
-  return { prons, senses, examples: examples.slice(0, 12) };
+  const build = (tat: Example[]): DictResult => {
+    const examples: Example[] = [];
+    const add = (x: Example) => { if (!examples.some(e => e.en.toLowerCase() === x.en.toLowerCase())) examples.push(x); };
+    // Sentences with a person's Vietnamese translation first: bundled, then online, then the dictionaries' own.
+    for (const x of local) add(x);
+    for (const x of tat) if (x.vi) add(x);
+    for (const x of viP.examples) add(x);
+    for (const en of free.examples) add({ en: en.charAt(0).toUpperCase() + en.slice(1), vi: '' });
+    for (const x of tat) if (!x.vi) add(x);
+    return { prons, senses, examples: examples.slice(0, 12) };
+  };
+  const dictsFailed = [fd, vi, en].every(r => r.status === 'rejected');
+  if (onPartial && !(dictsFailed && !local.length)) onPartial(build([]));
+  const tat = await online;
+  if (dictsFailed && !tat.ok && !local.length) throw new Error('offline');
+  return build(tat.v);
 }
 
 /** Adds a meaning to the meaning field: "hiệu quả" + "năng suất" → "hiệu quả; năng suất". Removes it if already there. */

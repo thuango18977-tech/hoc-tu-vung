@@ -3,6 +3,7 @@
  * - Datamuse: words spelled like the term's stem (with part of speech + frequency), and WordNet synonyms/antonyms.
  * - Free Dictionary API (dictionaryapi.dev, Wiktionary data): extra synonyms/antonyms.
  */
+import { cachedFetch } from './httpcache';
 import type { WordForm } from './types';
 
 type Fetch = typeof fetch;
@@ -63,7 +64,7 @@ async function getJson(f: Fetch, url: string): Promise<any> {
   return r.json();
 }
 
-export async function fetchForms(term: string, f: Fetch = fetch): Promise<Omit<WordForm, 'meaning'>[]> {
+export async function fetchForms(term: string, f: Fetch = cachedFetch): Promise<Omit<WordForm, 'meaning'>[]> {
   const t = term.trim();
   if (!t || /\s/.test(t)) return [];
   const list = await getJson(f, `https://api.datamuse.com/words?md=pf&max=200&sp=${encodeURIComponent(`*${stemOf(t)}*`)}`);
@@ -71,7 +72,7 @@ export async function fetchForms(term: string, f: Fetch = fetch): Promise<Omit<W
 }
 
 /** Synonyms and antonyms from Datamuse (WordNet) plus the Free Dictionary API. */
-export async function fetchSynAnt(term: string, f: Fetch = fetch): Promise<{ synonyms: string[]; antonyms: string[] }> {
+export async function fetchSynAnt(term: string, f: Fetch = cachedFetch): Promise<{ synonyms: string[]; antonyms: string[] }> {
   const t = term.trim();
   if (!t) return { synonyms: [], antonyms: [] };
   const q = encodeURIComponent(t);

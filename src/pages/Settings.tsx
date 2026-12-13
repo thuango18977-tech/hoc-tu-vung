@@ -8,6 +8,7 @@ import { InstallPanel } from '../components/Pwa';
 import { SyncPanel } from '../components/SyncPanel';
 import { FsrsPanel } from '../components/FsrsPanel';
 import { GraderPanel } from '../components/GraderPanel';
+import { LookupPanel } from '../components/LookupPanel';
 
 export default function SettingsPage() {
   const s = useLiveQuery(getSettings);
@@ -62,6 +63,8 @@ export default function SettingsPage() {
       </div>
       <h2>Lịch ôn (FSRS)</h2>
       <div className="panel"><FsrsPanel s={s} /></div>
+      <h2>Tra từ điển</h2>
+      <div className="panel"><LookupPanel /></div>
       <h2>Chấm câu viết</h2>
       <div className="panel"><GraderPanel /></div>
       <h2>Cài lên điện thoại</h2>
