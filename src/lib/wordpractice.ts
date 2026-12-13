@@ -1,4 +1,6 @@
 import type { Collocation, Example, Word, WordForm } from './types';
+import { PARTICLES, PHRASAL_VERBS } from '../data/phrasal-verbs';
+const PARTICLE_SET = new Set([...PARTICLES, 'to', 'of', 'with', 'for', 'at', 'from']);
 import { inflections, makeQuestion, normWord, tokens, MAX_ORDER_WORDS, MIN_ORDER_WORDS, type FillQ, type OrderQ } from './grammar';
 import { shuffle, type Rng } from './drill';
 
@@ -41,6 +43,10 @@ function formsOf(w: string): Set<string> {
     lead: ['led'], meet: ['met'], pay: ['paid'], build: ['built'], find: ['found'], lose: ['lost'], catch: ['caught'], be: ['is', 'are', 'was', 'were', 'been', 'being', 'am'],
     say: ['said'], see: ['saw', 'seen'], tell: ['told'], think: ['thought'], know: ['knew', 'known'], write: ['wrote', 'written'], rise: ['rose', 'risen'],
     fall: ['fell', 'fallen'], grow: ['grew', 'grown'], show: ['shown'], throw: ['threw', 'thrown'], undergo: ['underwent', 'undergone'], bear: ['bore', 'borne'],
+    cut: ['cutting'], shut: ['shutting'], split: ['splitting'], lay: ['laid'], leave: ['left'], wear: ['wore', 'worn'], tear: ['tore', 'torn'],
+    wake: ['woke', 'woken'], stand: ['stood'], stick: ['stuck'], blow: ['blew', 'blown'], burn: ['burnt'], hang: ['hung'], deal: ['dealt'],
+    sit: ['sat', 'sitting'], speak: ['spoke', 'spoken'], begin: ['began', 'begun'], drive: ['drove', 'driven'], ride: ['rode', 'ridden'], fight: ['fought'],
+    buy: ['bought'], sell: ['sold'], send: ['sent'], spend: ['spent'], feel: ['felt'], sleep: ['slept'], let: ['letting'], win: ['won', 'winning'],
   };
   for (const x of irr[base] ?? []) out.add(x);
   return out;
@@ -234,4 +240,59 @@ export function splitAround(sentence: string, phrase: string): [string, string, 
   const trail = toks[b].match(/[^A-Za-z0-9]*$/)![0];
   const mid = toks.slice(a, b + 1).join(' ');
   return [toks.slice(0, a).join(' ') + (a ? ' ' : '') + lead, mid.slice(lead.length, mid.length - trail.length), trail + (b < toks.length - 1 ? ' ' : '') + toks.slice(b + 1).join(' ')];
+}
+
+// ---------- marking collocations and phrasal verbs in a sentence ----------
+
+export type MarkKind = 'coll' | 'pv';
+export interface Found { kind: MarkKind; phrase: string; meaning: string; tokens: number[] }
+
+/**
+ * Phrasal verbs from the built-in list that occur in the sentence. The verb may be inflected, and for a
+ * two-word phrasal verb up to three words may sit between verb and particle ("carried the experiment out").
+ */
+export function findPhrasalVerbs(toks: string[]): Found[] {
+  const words = toks.map(normWord);
+  const out: Found[] = [];
+  for (const pv of PHRASAL_VERBS) {
+    const verbForms = formsOf(pv.verb);
+    for (let i = 0; i < words.length; i++) {
+      if (!verbForms.has(words[i])) continue;
+      const maxGap = pv.particles.length === 1 ? 3 : 1;
+      let hit: number[] | null = null;
+      for (let g = 0; g <= maxGap && !hit; g++) {
+        const start = i + 1 + g;
+        // Words between verb and particle form the object: no particle among them, and no clause break (comma…).
+        const gap = toks.slice(i + 1, start);
+        if (gap.some((t, k) => PARTICLE_SET.has(words[i + 1 + k]) || /[,;:.!?]$/.test(t))) break;
+        if (pv.particles.every((p, k) => words[start + k] === p)) hit = [i, ...pv.particles.map((_, k) => start + k)];
+      }
+      if (hit) { out.push({ kind: 'pv', phrase: pv.phrase, meaning: pv.meaning, tokens: hit }); break; }
+    }
+  }
+  const span = (f: Found) => f.tokens[f.tokens.length - 1] - f.tokens[0];
+  return out.filter(a => !out.some(b => b !== a && (
+    // A longer phrasal verb wins over a shorter one it contains ("run out of" over "run out").
+    (b.tokens.length > a.tokens.length && a.tokens.every(t => b.tokens.includes(t))) ||
+    // On the same verb, the particle right after it wins ("carried out a test on" is carry out, not carry on).
+    (b.tokens[0] === a.tokens[0] && b.tokens.length === a.tokens.length && span(b) < span(a)))));
+}
+
+/** The word's collocations and the phrasal verbs found in a sentence, with the token indexes each covers. */
+export function annotate(sentence: string, word?: Pick<Word, 'collocations'>): { tokens: string[]; found: Found[] } {
+  const toks = tokens(sentence);
+  const pvs = findPhrasalVerbs(toks);
+  const pvSet = new Set(pvs.map(p => p.phrase));
+  const colls: Found[] = [];
+  for (const c of word?.collocations ?? []) {
+    if (!c.phrase.trim() || pvSet.has(c.phrase.trim().toLowerCase())) continue;
+    const span = findPhrase(toks, c.phrase);
+    if (span) colls.push({ kind: 'coll', phrase: c.phrase, meaning: c.meaning, tokens: Array.from({ length: span[1] - span[0] + 1 }, (_, k) => span[0] + k) });
+  }
+  // A phrasal verb that is also one of the word's collocations keeps the user's own meaning.
+  for (const p of pvs) {
+    const own = word?.collocations.find(c => c.phrase.trim().toLowerCase() === p.phrase);
+    if (own?.meaning.trim()) p.meaning = own.meaning;
+  }
+  return { tokens: toks, found: [...colls, ...pvs] };
 }
