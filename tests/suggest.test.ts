@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addPicked, buildSuggestions, fetchExample, fetchSuggestions, pickExample, translateVi } from '../src/lib/suggest';
+import { addPicked, buildSuggestions, fetchExample, fetchSuggestions, looksVietnamese, pickExample, translateVi } from '../src/lib/suggest';
 
 const before = [
   { word: 'the', score: 209853, tags: ['adv'] }, { word: 'a', score: 80375, tags: ['n', 'adj'] },
@@ -59,6 +59,31 @@ describe('fetchers', () => {
     expect(await translateVi('heavy load', f)).toBe('');
     const g = (async () => res({ responseStatus: 200, responseData: { translatedText: 'tải trọng lớn' } })) as typeof fetch;
     expect(await translateVi('heavy load', g)).toBe('tải trọng lớn');
+  });
+});
+
+describe('translateVi sources', () => {
+  const route = (google: unknown, mymemory: unknown) => (async (url: string) =>
+    res(String(url).includes('translate.googleapis.com') ? google : mymemory)) as unknown as typeof fetch;
+  it('uses Google first and joins its segments', async () => {
+    const f = route([[['Vòng tròn ', 'Inner '], ['thân cận', 'circle']]], { responseStatus: 200, responseData: { translatedText: 'x' } });
+    expect(await translateVi('inner circle', f)).toBe('Vòng tròn thân cận');
+  });
+  it('falls back to MyMemory when Google fails', async () => {
+    const f = route({ error: 1 }, { responseStatus: 200, responseData: { translatedText: 'vòng luẩn quẩn' } });
+    expect(await translateVi('vicious circle', f)).toBe('vòng luẩn quẩn');
+  });
+  it('rejects answers that are not Vietnamese (e.g. "Description") or echo the input', async () => {
+    expect(await translateVi('inner circle', route(null, { responseStatus: 200, responseData: { translatedText: 'Description' } }))).toBe('');
+    expect(await translateVi('inner circle', route([[['inner circle', 'inner circle']]], { responseStatus: 200, responseData: { translatedText: 'inner circle' } }))).toBe('');
+  });
+  it('looksVietnamese', () => {
+    expect(looksVietnamese('thế kỷ XX')).toBe(true);
+    expect(looksVietnamese('đi')).toBe(true);
+    expect(looksVietnamese('khoan dung')).toBe(true);
+    expect(looksVietnamese('Inner circle')).toBe(false);
+    expect(looksVietnamese('Description')).toBe(false);
+    expect(looksVietnamese('')).toBe(false);
   });
 });
 
