@@ -63,10 +63,14 @@ export function scoreFromLt(text: string, phrase: string, matches: LtMatch[]): G
 }
 
 export async function gradeWithLanguageTool(text: string, phrase: string, f: Fetch = fetch): Promise<GradeResult> {
-  const body = new URLSearchParams({ text, language: 'en-US', motherTongue: 'vi' });
+  // Only text + language: LanguageTool has no Vietnamese, and an unknown motherTongue code ("vi") makes it answer HTTP 400.
+  const body = new URLSearchParams({ text, language: 'en-US' });
   const r = await f('https://api.languagetool.org/v2/check', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
   if (r.status === 429) throw new Error('LanguageTool đang giới hạn số lần chấm (khoảng 20 lần/phút). Đợi một chút rồi thử lại.');
-  if (!r.ok) throw new Error(`LanguageTool lỗi HTTP ${r.status}`);
+  if (!r.ok) {
+    const detail = (await r.text().catch(() => '')).trim().slice(0, 200);
+    throw new Error(`LanguageTool lỗi HTTP ${r.status}${detail ? `: ${detail}` : ''}`);
+  }
   const j = await r.json();
   return scoreFromLt(text, phrase, j.matches ?? []);
 }

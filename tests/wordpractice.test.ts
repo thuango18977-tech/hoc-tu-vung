@@ -3,7 +3,7 @@ import {
   buildCollSet, buildFormFillQ, buildFormSet, buildMeaningQ, buildPosQ, findForm, findPhrase, normPos, splitAround, usesPhrase, wordFamily, POS_LABEL,
   type ChoiceQ,
 } from '../src/lib/wordpractice';
-import { scoreFromLt } from '../src/lib/grade';
+import { gradeWithLanguageTool, scoreFromLt } from '../src/lib/grade';
 import { tokens } from '../src/lib/grammar';
 import type { Example, Word } from '../src/lib/types';
 
@@ -137,5 +137,24 @@ describe('scoreFromLt', () => {
   });
   it('caps the score when the collocation is missing', () => {
     expect(scoreFromLt('I like my new bicycle very much.', 'conduct an experiment', []).score).toBe(4);
+  });
+});
+
+describe('gradeWithLanguageTool', () => {
+  it('sends only text and language (an unknown motherTongue makes the API answer 400)', async () => {
+    let sent: URLSearchParams | null = null;
+    const f = (async (_url: string, init: RequestInit) => {
+      sent = init.body as URLSearchParams;
+      return new Response(JSON.stringify({ matches: [] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await gradeWithLanguageTool('The nineteenth century gave birth to Marxism and Freudianism', 'nineteenth century', f);
+    expect([...sent!.keys()].sort()).toEqual(['language', 'text']);
+    expect(sent!.get('language')).toBe('en-US');
+    expect(r.score).toBe(10);
+    expect(r.usesPhrase).toBe(true);
+  });
+  it('shows the server message on an error', async () => {
+    const f = (async () => new Response('Error: bad request', { status: 400 })) as unknown as typeof fetch;
+    await expect(gradeWithLanguageTool('Hello there my friend.', 'my friend', f)).rejects.toThrow('HTTP 400: Error: bad request');
   });
 });
