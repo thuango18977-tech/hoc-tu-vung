@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { auditWord, meaningParts, rankBySense, senseScore } from '../src/lib/sense';
 import type { Word } from '../src/lib/types';
 
@@ -41,5 +41,37 @@ describe('sense check', () => {
       ['example-off-sense', 'The bank of the river is steep.'],
       ['example-without-word', 'I like apples.'],
     ]);
+  });
+});
+
+import { keepSense, senseOptions } from '../src/lib/sense';
+import { setCorpus } from '../src/lib/corpus';
+import { fetchExampleFor } from '../src/lib/examples';
+
+describe('sense choice', () => {
+  it('offers the best meaning of each part of speech first, with a gloss', () => {
+    const opts = senseOptions([
+      { pos: 'noun', vi: ['bờ', 'ngân hàng', 'đê'], en: ['a financial institution'], agreed: ['ngân hàng'], hints: { 'bờ': 'edge of river' } },
+      { pos: 'verb', vi: ['gửi tiền'], en: ['to deposit'] },
+    ]);
+    expect(opts).toEqual([
+      { pos: 'noun', vi: 'ngân hàng', en: 'a financial institution', agreed: true },
+      { pos: 'verb', vi: 'gửi tiền', en: 'to deposit' },
+      { pos: 'noun', vi: 'bờ', en: 'edge of river' },
+      { pos: 'noun', vi: 'đê' },
+    ]);
+  });
+
+  it('keeps only sentences that fit (or cannot be judged)', () => {
+    const list = [{ en: 'a', vi: 'bờ sông' }, { en: 'b', vi: '' }, { en: 'c', vi: 'ngân hàng mở cửa' }];
+    expect(keepSense(list, ['ngân hàng']).map(x => x.en)).toEqual(['c', 'b']);
+  });
+
+  it('auto example refuses a sentence in another sense', async () => {
+    setCorpus([[1, 'We walked along the river bank.', 'Chúng tôi đi dọc bờ sông.']]);
+    const none = vi.fn(async () => new Response(JSON.stringify({ data: [] })));
+    expect(await fetchExampleFor({ kind: 'form', phrase: 'bank', meanings: ['ngân hàng'] }, none as any)).toBeNull();
+    expect(await fetchExampleFor({ kind: 'form', phrase: 'bank', meanings: ['bờ sông'] }, none as any)).toEqual({ en: 'We walked along the river bank.', vi: 'Chúng tôi đi dọc bờ sông.' });
+    setCorpus(null);
   });
 });

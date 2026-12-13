@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { dictLinks, hasMeaning, lookup, type DictResult } from '../lib/dictionary';
 import { translateVi } from '../lib/suggest';
 import { refreshFetch } from '../lib/httpcache';
-import { rankBySense, senseScore } from '../lib/sense';
-import type { Example } from '../lib/types';
+import { rankBySense, senseOptions, senseScore, type SenseOption } from '../lib/sense';
+import type { ChosenSense, Example } from '../lib/types';
 import { Speak } from './ui';
 
 interface Props {
@@ -16,6 +16,9 @@ interface Props {
   onPos: (pos: string) => void;
   onToggleMeaning: (m: string) => void;
   onAddExample: (ex: Example) => void;
+  /** The sense the user picked; picking replaces the meaning and part of speech. */
+  sense?: ChosenSense;
+  onPickSense: (s: SenseOption) => void;
   autoLoad?: boolean;
 }
 
@@ -27,6 +30,8 @@ export default function DictionarySuggest(p: Props) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'more' | 'error'>('idle');
   const [picking, setPicking] = useState<string>('');
   const [allEn, setAllEn] = useState(false);
+  const [allSenses, setAllSenses] = useState(false);
+  const [otherEx, setOtherEx] = useState(false);
   const run = useRef(0);
   const key = p.term.trim().toLowerCase();
   const auto = useRef(p.autoLoad);
@@ -92,7 +97,27 @@ export default function DictionarySuggest(p: Props) {
               </div>
             </div>
           )}
-          {res.senses.map(s => (
+          {(() => {
+            const opts = senseOptions(res.senses);
+            if (!opts.length) return null;
+            const chosen = (o: SenseOption) => (p.sense ? p.sense.vi === o.vi && p.sense.pos === o.pos : p.meaning.trim().toLowerCase() === o.vi.toLowerCase());
+            return (
+              <div className="stack" style={{ gap: 6 }}>
+                <div className="small"><b>Bạn học nghĩa nào?</b> <span className="muted tiny">chọn 1 nghĩa: collocation và câu ví dụ sẽ đi theo nghĩa này</span></div>
+                <div className="sense-cards">
+                  {opts.map(o => (
+                    <button key={o.pos + o.vi} className={`sense-card ${chosen(o) ? 'on' : ''}`} onClick={() => p.onPickSense(o)}>
+                      <span className="tiny muted">{o.pos}{o.agreed ? ' · ★ 2 từ điển cùng cho' : ''}</span>
+                      <b>{chosen(o) ? '✓ ' : ''}{o.vi}</b>
+                      {o.en && <span className="tiny muted">{o.en.length > 70 ? o.en.slice(0, 68) + '…' : o.en}</span>}
+                    </button>
+                  ))}
+                </div>
+                <button className="link-btn small" onClick={() => setAllSenses(!allSenses)}>{allSenses ? 'Ẩn các nghĩa khác' : 'Xem tất cả nghĩa (thêm nghĩa phụ)'}</button>
+              </div>
+            );
+          })()}
+          {(allSenses || !senseOptions(res.senses).length) && res.senses.map(s => (
             <div key={s.pos} className="dict-sense">
               <div className="small">
                 <button className={`chip ${p.pos === s.pos ? 'on' : ''}`} title="Điền từ loại" onClick={() => p.onPos(s.pos)}>
@@ -122,14 +147,22 @@ export default function DictionarySuggest(p: Props) {
               )}
             </div>
           ))}
-          {res.senses.some(s => s.en.length > 2) && (
+          {(allSenses || !senseOptions(res.senses).length) && res.senses.some(s => s.en.length > 2) && (
             <button className="link-btn small" onClick={() => setAllEn(!allEn)}>{allEn ? 'Thu gọn định nghĩa tiếng Anh' : 'Xem thêm định nghĩa tiếng Anh'}</button>
           )}
-          {res.examples.length > 0 && (
+          {res.examples.length > 0 && (() => {
+            // Only sentences whose translation shows the chosen meaning are offered; the rest wait behind a button.
+            const ranked = rankBySense(res.examples, [p.meaning]);
+            const fits = ranked.filter(e => (senseScore(e.vi, [p.meaning]) ?? 0) > 0);
+            const rest = ranked.filter(e => !fits.includes(e));
+            const shown = otherEx ? ranked : fits;
+            return (
             <div>
-              <div className="small"><b>Câu ngữ cảnh</b></div>
+              <div className="small"><b>Câu ngữ cảnh</b>{p.meaning.trim() ? <span className="muted tiny"> theo nghĩa “{p.meaning.trim()}”</span> : null}</div>
+              {!p.meaning.trim() && !otherEx && <div className="muted small">Chọn nghĩa ở trên để xem câu ví dụ đúng nghĩa.</div>}
+              {p.meaning.trim() && !fits.length && !otherEx && <div className="muted small">Chưa có câu nào chắc chắn đúng nghĩa này.</div>}
               <ul className="suggest-list">
-                {rankBySense(res.examples, [p.meaning]).map(ex => {
+                {shown.map(ex => {
                   const done = hasEx(ex.en);
                   // Whether the translation carries the meaning in the "Nghĩa" field: the free sense check.
                   const fit = senseScore(ex.vi, [p.meaning]);
@@ -150,8 +183,14 @@ export default function DictionarySuggest(p: Props) {
                   );
                 })}
               </ul>
+              {rest.length > 0 && (
+                <button className="link-btn small" onClick={() => setOtherEx(!otherEx)}>
+                  {otherEx ? 'Chỉ hiện câu đúng nghĩa' : `Hiện thêm ${rest.length} câu chưa chắc đúng nghĩa`}
+                </button>
+              )}
             </div>
-          )}
+            );
+          })()}
         </>
       )}
       <div className="row small" style={{ gap: 6, flexWrap: 'wrap' }}>

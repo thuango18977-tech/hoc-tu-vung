@@ -2,6 +2,7 @@ export type WordState = 'new' | 'remembering' | 'practicing' | 'mastered';
 export type Grade = 1 | 2 | 3 | 4;
 
 export interface Collocation { phrase: string; meaning: string }
+export interface ChosenSense { pos: string; vi: string; en?: string }
 export interface Example { en: string; vi: string }
 /** A related word form (word formation), e.g. efficient (adj) for efficiency. */
 export interface WordForm { word: string; pos: string; meaning: string }
@@ -37,6 +38,9 @@ export interface Word {
   collocations: Collocation[];
   examples: Example[];
   forms?: WordForm[];
+  /** The sense the user chose to learn (part of speech, Vietnamese meaning, English gloss). Collocation and example
+   *  suggestions follow it. Missing on older records. */
+  sense?: ChosenSense;
   synonyms?: string[];
   antonyms?: string[];
   folderIds?: number[];

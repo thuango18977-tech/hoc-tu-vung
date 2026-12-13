@@ -145,6 +145,8 @@ export default function WordEdit() {
           onIpa={ipa => pickInto(() => ({ ipa }))}
           onPos={pos => pickInto(() => ({ pos }))}
           onToggleMeaning={m => pickInto(x => ({ meaning: toggleMeaning(x.meaning, m) }))}
+          sense={w.sense}
+          onPickSense={o => pickInto(() => ({ meaning: o.vi, pos: o.pos, sense: { pos: o.pos, vi: o.vi, ...(o.en ? { en: o.en } : {}) } }))}
           onAddExample={ex => pickInto(x => ({ examples: x.examples.some(e => e.en.trim().toLowerCase() === ex.en.toLowerCase()) ? x.examples : [...x.examples.filter(e => e.en.trim()), ex] }))} />
         {folders && folders.length > 0 && (
           <div>
@@ -164,7 +166,7 @@ export default function WordEdit() {
         )}
 
         <h2>Collocation</h2>
-        <CollocationSuggest term={w.term} picked={w.collocations.map(c => c.phrase)} autoLoad={w.collocations.every(c => !c.phrase.trim())}
+        <CollocationSuggest term={w.term} meaning={w.meaning} picked={w.collocations.map(c => c.phrase)} autoLoad={!!w.meaning.trim() && w.collocations.every(c => !c.phrase.trim())}
           onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
         <PhrasalSuggest term={w.term} forms={forms} picked={w.collocations.map(c => c.phrase)}
           onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
