@@ -5,6 +5,7 @@ import { db } from '../lib/db';
 import CollocationSuggest from '../components/CollocationSuggest';
 import { addPicked } from '../lib/suggest';
 import RelatedSuggest from '../components/RelatedSuggest';
+import PhrasalSuggest from '../components/PhrasalSuggest';
 import { addForm, addWord } from '../lib/related';
 import type { Word } from '../lib/types';
 import { Speak } from '../components/ui';
@@ -46,6 +47,8 @@ export default function FillCollocations() {
           <Link className="small" to={`/word/${w.id}`}>Sửa chi tiết</Link>
         </div>
         <CollocationSuggest key={w.id} term={w.term} picked={w.collocations.map(c => c.phrase)} autoLoad
+          onPick={(c, ex) => update(x => addPicked(x, c, ex))} />
+        <PhrasalSuggest key={`p${w.id}`} term={w.term} forms={w.forms ?? []} picked={w.collocations.map(c => c.phrase)}
           onPick={(c, ex) => update(x => addPicked(x, c, ex))} />
         <RelatedSuggest key={`r${w.id}`} term={w.term} forms={w.forms ?? []} synonyms={w.synonyms ?? []} antonyms={w.antonyms ?? []}
           autoLoad onAddForm={f => update(x => ({ forms: addForm(x.forms, f) }))}

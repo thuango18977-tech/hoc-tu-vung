@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { checkFill, checkOrder, gradeTranslation, type FillQ, type GrammarQuestion, type OrderQ, type TranslateQ, type TranslateResult } from '../../lib/grammar';
 import { speak } from '../../lib/speech';
+import { annotate, type Found, type MarkKind } from '../../lib/wordpractice';
 import { useKeys } from '../../hooks/useKeys';
 import { Kbd, Speak } from '../../components/ui';
 
@@ -113,6 +114,7 @@ export function OrderCard({ q, onDone }: { q: OrderQ; onDone: Done }) {
   const [picked, setPicked] = useState<number[]>([]);
   const [ok, setOk] = useState<boolean | null>(null);
   const words = picked.map(i => q.shuffled[i]);
+  const marks = useMemo(() => annotate(q.example.en, q.word), [q]);
 
   const add = (i: number) => {
     if (ok !== null || picked.includes(i)) return;
@@ -144,12 +146,46 @@ export function OrderCard({ q, onDone }: { q: OrderQ; onDone: Done }) {
           <span className="small muted">Bấm từ đã chọn để bỏ ra · <Kbd>Backspace</Kbd> bỏ từ cuối</span>
         </div>
       ) : (
-        <Result ok={ok} onNext={() => onDone(ok)}>
+        <Result ok={ok} auto={ok && !marks.found.length} onNext={() => onDone(ok)}>
           <div className={`verdict ${ok ? 'correct' : 'wrong'}`}>
             {ok ? '✅ Chính xác!' : <>❌ Câu đúng: <b>{q.example.en}</b></>} <Speak text={q.example.en} />
           </div>
+          {marks.found.length > 0 && <MarkedSentence {...marks} />}
         </Result>
       )}
+    </div>
+  );
+}
+
+/** The sentence with collocations and phrasal verbs highlighted, and a legend with their meanings. */
+export function MarkedSentence({ tokens: toks, found }: { tokens: string[]; found: Found[] }) {
+  const kindAt = new Map<number, MarkKind>();
+  for (const f of found) for (const t of f.tokens) if (!kindAt.has(t) || f.kind === 'pv') kindAt.set(t, f.kind);
+  // Consecutive words of the same kind form one marked run ("tight tolerance", not "tight" + "tolerance").
+  const groups: { kind?: MarkKind; toks: string[] }[] = [];
+  toks.forEach((t, i) => {
+    const k = kindAt.get(i), last = groups[groups.length - 1];
+    if (last && last.kind === k) last.toks.push(t); else groups.push({ kind: k, toks: [t] });
+  });
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="gr-model">
+        {groups.map((g, n) => {
+          if (!g.kind) return <span key={n}>{n > 0 && ' '}{g.toks.join(' ')}</span>;
+          // Punctuation stuck to the first/last word of a marked run stays outside the mark.
+          const text = g.toks.join(' ');
+          const lead = text.match(/^[^A-Za-z0-9]*/)![0], trail = text.match(/[^A-Za-z0-9]*$/)![0];
+          return <span key={n}>{n > 0 && ' '}{lead}<mark className={`mk-${g.kind}`}>{text.slice(lead.length, text.length - trail.length)}</mark>{trail}</span>;
+        })}
+      </div>
+      <ul className="mk-list">
+        {found.map(f => (
+          <li key={f.kind + f.phrase}>
+            <span className={`mk-tag mk-${f.kind}`}>{f.kind === 'pv' ? 'Phrasal verb' : 'Collocation'}</span>
+            <b>{f.phrase}</b>{f.meaning && <span className="muted"> · {f.meaning}</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

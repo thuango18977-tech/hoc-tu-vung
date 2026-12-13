@@ -5,6 +5,7 @@ import { db } from '../lib/db';
 import { StatePill } from '../components/ui';
 import CollocationSuggest from '../components/CollocationSuggest';
 import RelatedSuggest from '../components/RelatedSuggest';
+import PhrasalSuggest from '../components/PhrasalSuggest';
 import DictionarySuggest from '../components/DictionarySuggest';
 import { toggleMeaning } from '../lib/dictionary';
 import { addPicked } from '../lib/suggest';
@@ -150,6 +151,8 @@ export default function WordEdit() {
 
         <h2>Collocation</h2>
         <CollocationSuggest term={w.term} picked={w.collocations.map(c => c.phrase)} autoLoad={w.collocations.every(c => !c.phrase.trim())}
+          onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
+        <PhrasalSuggest term={w.term} forms={forms} picked={w.collocations.map(c => c.phrase)}
           onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
         {w.collocations.map((c, i) => (
           <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
