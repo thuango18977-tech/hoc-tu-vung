@@ -144,7 +144,7 @@ export default function FolderView() {
           <table>
             <tbody>
               {inFolder.map(w => (
-                <tr key={w.id} className="click" onClick={() => nav(`/word/${w.id}`)}>
+                <tr key={w.id} className="click" onClick={() => nav(`/word/${w.id}/learn`)}>
                   <td><b>{w.term}</b></td><td>{w.meaning}</td><td><StatePill state={w.state} /></td>
                   <td style={{ width: 40 }}><button className="icon-btn" title="Bỏ khỏi thư mục" aria-label={`Bỏ ${w.term} khỏi thư mục`}
                     onClick={e => { e.stopPropagation(); removeFromFolder(id, [w.id!]); }}>✕</button></td>

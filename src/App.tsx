@@ -15,6 +15,7 @@ import Drill from './pages/Drill';
 import Grammar from './pages/Grammar';
 import Mistakes from './pages/Mistakes';
 import WordEdit from './pages/WordEdit';
+import WordPractice from './pages/WordPractice';
 import Import from './pages/Import';
 import FillCollocations from './pages/FillCollocations';
 import Stats from './pages/Stats';
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="/grammar" element={<Grammar />} />
           <Route path="/mistakes" element={<Mistakes />} />
           <Route path="/word/:id" element={<WordEdit />} />
+          <Route path="/word/:id/learn" element={<WordPractice />} />
           <Route path="/import" element={<Import />} />
           <Route path="/fill" element={<FillCollocations />} />
           <Route path="/stats" element={<Stats />} />

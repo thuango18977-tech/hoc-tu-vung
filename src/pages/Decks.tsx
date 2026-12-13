@@ -107,7 +107,7 @@ export default function Decks() {
       <div className="word-list">
         {shown.map(w => (
           <WordCard key={w.id} w={w} picked={picked.has(w.id!)} deck={deckId === 'all' ? deckName.get(w.deckId) : undefined}
-            onPick={() => togglePick(w.id!)} onOpen={() => nav(`/word/${w.id}`)} />
+            onPick={() => togglePick(w.id!)} onOpen={() => nav(`/word/${w.id}/learn`)} />
         ))}
         {!shown.length && <div className="panel muted">Không có từ nào khớp.</div>}
       </div>

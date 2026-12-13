@@ -71,7 +71,7 @@ export default function Mistakes() {
       ) : (
         <div className="word-list">
           {list.map(m => (
-            <div key={m.word.id} className="word-card mistake-card" role="button" tabIndex={0} onClick={() => nav(`/word/${m.word.id}`)}>
+            <div key={m.word.id} className="word-card mistake-card" role="button" tabIndex={0} onClick={() => nav(`/word/${m.word.id}/learn`)}>
               <div className="mistake-count" title="Tổng số lần sai">{m.total}</div>
               <div className="word-left">
                 <div className="word-term">{m.word.term}</div>

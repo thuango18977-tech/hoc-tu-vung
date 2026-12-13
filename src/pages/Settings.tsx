@@ -7,6 +7,7 @@ import { dayKey } from '../lib/day';
 import { InstallPanel } from '../components/Pwa';
 import { SyncPanel } from '../components/SyncPanel';
 import { FsrsPanel } from '../components/FsrsPanel';
+import { GraderPanel } from '../components/GraderPanel';
 
 export default function SettingsPage() {
   const s = useLiveQuery(getSettings);
@@ -61,6 +62,8 @@ export default function SettingsPage() {
       </div>
       <h2>Lịch ôn (FSRS)</h2>
       <div className="panel"><FsrsPanel s={s} /></div>
+      <h2>Chấm câu viết</h2>
+      <div className="panel"><GraderPanel /></div>
       <h2>Cài lên điện thoại</h2>
       <div className="panel stack"><InstallPanel /></div>
       <h2>Đồng bộ máy tính ↔ điện thoại</h2>
