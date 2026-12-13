@@ -4,6 +4,7 @@
  * so it is asked before the Tatoeba API, and its translations are preferred over machine translation.
  */
 import type { Example } from './types';
+import { ARTICLES, formsOf, SLOT, usesPhrase } from './wordpractice';
 
 export interface CorpusPair { id: number; en: string; vi: string; low: string }
 
@@ -38,23 +39,27 @@ export function loadCorpus(): Promise<CorpusPair[]> {
   return loading;
 }
 
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /**
- * Sentences that contain the phrase as whole words ("make a decision" in "We made… " does not count; exact words only),
- * medium-length ones (about 9 words) first. Each has a human Vietnamese translation.
+ * Sentences that use the phrase the way the practice pages count it: each word may be inflected ("make a decision"
+ * matches "made a decision"), articles may change, placeholders (sth, one's) stand for a few words. Sentences with
+ * the exact phrase come first, then medium-length ones (about 9 words). Each has a human Vietnamese translation.
  */
 export function searchCorpus(list: CorpusPair[], phrase: string, max = 8, maxWords = 20): Example[] {
   const p = norm(phrase);
   if (!p || !list.length) return [];
-  const re = new RegExp(`(^|[^a-z0-9'-])${esc(p).replace(/ /g, '\\s+')}($|[^a-z0-9-])`, 'i');
-  const hits: { p: CorpusPair; n: number }[] = [];
+  // Quick filter: the sentence must contain some form of the longest real word of the phrase.
+  const words = p.split(' ').map(w => w.replace(/[()]/g, '')).filter(w => w && !ARTICLES.has(w) && !SLOT.has(w));
+  if (!words.length) return [];
+  const key = [...words].sort((x, y) => y.length - x.length)[0];
+  const forms = [...formsOf(key)];
+  const hits: { p: CorpusPair; n: number; exact: boolean }[] = [];
   for (const x of list) {
-    if (!x.low.includes(p.split(' ')[0]) || !re.test(x.low)) continue;
+    if (!forms.some(f => x.low.includes(f))) continue;
     const n = x.en.split(/\s+/).length;
-    if (n <= maxWords) hits.push({ p: x, n });
+    if (n > maxWords || !usesPhrase(x.en, p)) continue;
+    hits.push({ p: x, n, exact: x.low.includes(p) });
   }
-  hits.sort((a, b) => Math.abs(a.n - 9) - Math.abs(b.n - 9) || a.p.id - b.p.id);
+  hits.sort((a, b) => Number(b.exact) - Number(a.exact) || Math.abs(a.n - 9) - Math.abs(b.n - 9) || a.p.id - b.p.id);
   return hits.slice(0, max).map(h => ({ en: h.p.en, vi: h.p.vi }));
 }
 

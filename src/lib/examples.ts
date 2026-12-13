@@ -30,7 +30,8 @@ export function examplesOf(word: Word, item: ExampleItem): Example[] {
 }
 
 // Items for which no sentence was found recently: skipped for a week so the backfill does not keep retrying them.
-const NONE_KEY = 'examples:none';
+// v2: marks saved before 2026-12-13 may come from requests that failed, not from a real search with no result.
+const NONE_KEY = 'examples:none2';
 const WEEK = 7 * 864e5;
 function noneMap(): Record<string, number> {
   try { return JSON.parse(localStorage.getItem(NONE_KEY) ?? '{}'); } catch { return {}; }
@@ -55,8 +56,8 @@ type Fetch = typeof fetch;
 
 /** One example sentence for the item (Tatoeba, those with a Vietnamese translation first), translated when it has none. */
 export async function fetchExampleFor(item: ExampleItem, f: Fetch = cachedFetch): Promise<Example | null> {
-  // Throws on a network error (so the item is not marked as having no sentence); null when Tatoeba has none.
-  const ex: Example | null = (await fetchSentences(item.phrase, f, 3))[0] ?? null;
+  // Throws on a network error or timeout (so the item is not marked as having no sentence); null when none exists.
+  const ex: Example | null = (await fetchSentences(item.phrase, f, 1))[0] ?? null;
   if (!ex) return null;
   return ex.vi?.trim() ? ex : { en: ex.en, vi: await translateVi(ex.en, f) };
 }
