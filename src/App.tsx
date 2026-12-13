@@ -14,6 +14,7 @@ import FolderView from './pages/FolderView';
 import Drill from './pages/Drill';
 import Grammar from './pages/Grammar';
 import Mistakes from './pages/Mistakes';
+import SenseCheck from './pages/SenseCheck';
 import WordEdit from './pages/WordEdit';
 import WordPractice from './pages/WordPractice';
 import Import from './pages/Import';
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="/drill" element={<Drill />} />
           <Route path="/grammar" element={<Grammar />} />
           <Route path="/mistakes" element={<Mistakes />} />
+          <Route path="/check" element={<SenseCheck />} />
           <Route path="/word/:id" element={<WordEdit />} />
           <Route path="/word/:id/learn" element={<WordPractice />} />
           <Route path="/import" element={<Import />} />

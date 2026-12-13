@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { dictLinks, hasMeaning, lookup, type DictResult } from '../lib/dictionary';
 import { translateVi } from '../lib/suggest';
 import { refreshFetch } from '../lib/httpcache';
+import { rankBySense, senseScore } from '../lib/sense';
 import type { Example } from '../lib/types';
 import { Speak } from './ui';
 
@@ -128,13 +129,19 @@ export default function DictionarySuggest(p: Props) {
             <div>
               <div className="small"><b>Câu ngữ cảnh</b></div>
               <ul className="suggest-list">
-                {res.examples.map(ex => {
+                {rankBySense(res.examples, [p.meaning]).map(ex => {
                   const done = hasEx(ex.en);
+                  // Whether the translation carries the meaning in the "Nghĩa" field: the free sense check.
+                  const fit = senseScore(ex.vi, [p.meaning]);
                   return (
                     <li key={ex.en} className={done ? 'done' : ''}>
                       <div className="suggest-main">
                         <div>{ex.en} <Speak text={ex.en} /></div>
-                        {ex.vi && <div className="muted small">{ex.vi}</div>}
+                        {ex.vi && <div className="muted small">{ex.vi}
+                          {fit !== null && (fit > 0
+                            ? <span className="sense-ok" title="Bản dịch có nghĩa bạn đã chọn"> ✓ đúng nghĩa</span>
+                            : <span className="sense-off" title="Bản dịch không có nghĩa bạn đã chọn: câu có thể dùng từ theo nghĩa khác"> · nghĩa khác?</span>)}
+                        </div>}
                       </div>
                       <button className={`btn ${done ? '' : 'primary'}`} disabled={done || picking === ex.en} onClick={() => pickExample(ex)}>
                         {done ? '✓ Đã chọn' : picking === ex.en ? 'Đang dịch…' : '+ Chọn'}

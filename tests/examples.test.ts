@@ -26,7 +26,7 @@ function net(sentences: Record<string, { text: string; vi?: string }[]>, vi: Rec
 describe('exampleItems / missingItems', () => {
   it('lists collocations, phrasal verbs and single-word forms', () => {
     const w = base({ collocations: [{ phrase: 'carry out', meaning: '' }, { phrase: 'carry weight', meaning: '' }], forms: [{ word: 'carrier', pos: 'noun', meaning: '' }, { word: 'carry-on bag', pos: 'noun', meaning: '' }] });
-    expect(exampleItems(w)).toEqual([{ kind: 'pv', phrase: 'carry out' }, { kind: 'coll', phrase: 'carry weight' }, { kind: 'form', phrase: 'carrier' }]);
+    expect(exampleItems(w).map(({ kind, phrase }) => ({ kind, phrase }))).toEqual([{ kind: 'pv', phrase: 'carry out' }, { kind: 'coll', phrase: 'carry weight' }, { kind: 'form', phrase: 'carrier' }]);
     const withEx = { ...w, examples: [{ en: 'They carried out the test.', vi: '' }] };
     expect(missingItems(withEx).map(i => i.phrase)).toEqual(['carry weight', 'carrier']);
     expect(countMissing([withEx])).toEqual({ items: 2, translations: 1, words: 1 });

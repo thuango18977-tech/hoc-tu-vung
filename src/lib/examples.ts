@@ -6,21 +6,25 @@
 import { cachedFetch } from './httpcache';
 import { db } from './db';
 import { fetchSentences, mapLimit, translateVi } from './suggest';
+import { findSentences } from './corpus';
+import { rankBySense, senseScore } from './sense';
 import { examplesForForm, examplesForPhrase } from './wordpractice';
 import { PHRASAL_VERBS } from '../data/phrasal-verbs';
 import type { Example, Word } from './types';
 
 export type ItemKind = 'coll' | 'pv' | 'form';
-export interface ExampleItem { kind: ItemKind; phrase: string }
+/** `meaning`: the Vietnamese meaning of the item (and of the word), used to pick a sentence in that sense. */
+export interface ExampleItem { kind: ItemKind; phrase: string; meanings?: string[] }
 
 const PV = new Set(PHRASAL_VERBS.map(p => p.phrase));
 export const isPhrasalVerb = (phrase: string) => PV.has(phrase.trim().toLowerCase());
 
 /** The word's collocations (phrasal verbs told apart) and single-word forms. */
-export function exampleItems(word: Pick<Word, 'collocations' | 'forms'>): ExampleItem[] {
+export function exampleItems(word: Pick<Word, 'collocations' | 'forms'> & Partial<Pick<Word, 'meaning'>>): ExampleItem[] {
   const out: ExampleItem[] = [];
-  for (const c of word.collocations) if (c.phrase.trim()) out.push({ kind: isPhrasalVerb(c.phrase) ? 'pv' : 'coll', phrase: c.phrase.trim() });
-  for (const f of word.forms ?? []) if (f.word.trim() && !/\s/.test(f.word.trim())) out.push({ kind: 'form', phrase: f.word.trim() });
+  const m = (x?: string) => [x ?? '', (word as Partial<Word>).meaning ?? ''].filter(Boolean);
+  for (const c of word.collocations) if (c.phrase.trim()) out.push({ kind: isPhrasalVerb(c.phrase) ? 'pv' : 'coll', phrase: c.phrase.trim(), meanings: m(c.meaning) });
+  for (const f of word.forms ?? []) if (f.word.trim() && !/\s/.test(f.word.trim())) out.push({ kind: 'form', phrase: f.word.trim(), meanings: m(f.meaning) });
   return out;
 }
 
@@ -57,7 +61,16 @@ type Fetch = typeof fetch;
 /** One example sentence for the item (Tatoeba, those with a Vietnamese translation first), translated when it has none. */
 export async function fetchExampleFor(item: ExampleItem, f: Fetch = cachedFetch): Promise<Example | null> {
   // Throws on a network error or timeout (so the item is not marked as having no sentence); null when none exists.
-  const ex: Example | null = (await fetchSentences(item.phrase, f, 1))[0] ?? null;
+  // Among a few candidates, the one whose translation carries the item's meaning wins (free sense check).
+  const meanings = item.meanings ?? [];
+  const local = await findSentences(item.phrase, 5);
+  const pick = (list: Example[]) => rankBySense(list, meanings)[0] ?? null;
+  const fits = (e: Example | null) => !!e && (senseScore(e.vi, meanings) ?? 1) > 0;
+  let ex = pick(local);
+  if (!fits(ex)) {
+    const more = await fetchSentences(item.phrase, f, 5).catch(e => { if (ex) return [] as Example[]; throw e; });
+    ex = pick([...local, ...more]);
+  }
   if (!ex) return null;
   return ex.vi?.trim() ? ex : { en: ex.en, vi: await translateVi(ex.en, f) };
 }
