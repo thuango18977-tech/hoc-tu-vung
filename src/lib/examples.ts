@@ -1,0 +1,124 @@
+/**
+ * Every collocation, phrasal verb and word form of a word should have an example sentence that contains it,
+ * with a Vietnamese translation. This finds what is missing, fetches sentences (Tatoeba) and translations
+ * (Google / MyMemory), and adds them to the word's examples.
+ */
+import { db } from './db';
+import { fetchSentences, translateVi } from './suggest';
+import { examplesForForm, examplesForPhrase } from './wordpractice';
+import { PHRASAL_VERBS } from '../data/phrasal-verbs';
+import type { Example, Word } from './types';
+
+export type ItemKind = 'coll' | 'pv' | 'form';
+export interface ExampleItem { kind: ItemKind; phrase: string }
+
+const PV = new Set(PHRASAL_VERBS.map(p => p.phrase));
+export const isPhrasalVerb = (phrase: string) => PV.has(phrase.trim().toLowerCase());
+
+/** The word's collocations (phrasal verbs told apart) and single-word forms. */
+export function exampleItems(word: Pick<Word, 'collocations' | 'forms'>): ExampleItem[] {
+  const out: ExampleItem[] = [];
+  for (const c of word.collocations) if (c.phrase.trim()) out.push({ kind: isPhrasalVerb(c.phrase) ? 'pv' : 'coll', phrase: c.phrase.trim() });
+  for (const f of word.forms ?? []) if (f.word.trim() && !/\s/.test(f.word.trim())) out.push({ kind: 'form', phrase: f.word.trim() });
+  return out;
+}
+
+/** The word's own example sentences that contain this item. */
+export function examplesOf(word: Word, item: ExampleItem): Example[] {
+  return item.kind === 'form' ? examplesForForm(word, item.phrase) : examplesForPhrase(word, item.phrase);
+}
+
+// Items for which no sentence was found recently: skipped for a week so the backfill does not keep retrying them.
+const NONE_KEY = 'examples:none';
+const WEEK = 7 * 864e5;
+function noneMap(): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem(NONE_KEY) ?? '{}'); } catch { return {}; }
+}
+function markNone(phrase: string) {
+  try { const m = noneMap(); m[phrase.toLowerCase()] = Date.now(); localStorage.setItem(NONE_KEY, JSON.stringify(m)); } catch { /* ignore */ }
+}
+export function recentlyNotFound(phrase: string): boolean {
+  const at = noneMap()[phrase.toLowerCase()];
+  return !!at && Date.now() - at < WEEK;
+}
+
+/** Items that have no example sentence yet (by default leaving out those searched in vain this week). */
+export function missingItems(word: Word, includeNotFound = false): ExampleItem[] {
+  return exampleItems(word).filter(it => !examplesOf(word, it).length && (includeNotFound || !recentlyNotFound(it.phrase)));
+}
+
+/** Examples that have English but no Vietnamese. */
+export const untranslated = (word: Word) => word.examples.filter(e => e.en.trim() && !e.vi?.trim());
+
+type Fetch = typeof fetch;
+
+/** One example sentence for the item (Tatoeba, those with a Vietnamese translation first), translated when it has none. */
+export async function fetchExampleFor(item: ExampleItem, f: Fetch = fetch): Promise<Example | null> {
+  // Throws on a network error (so the item is not marked as having no sentence); null when Tatoeba has none.
+  const ex: Example | null = (await fetchSentences(item.phrase, f, 3))[0] ?? null;
+  if (!ex) return null;
+  return ex.vi?.trim() ? ex : { en: ex.en, vi: await translateVi(ex.en, f) };
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export interface FillResult { added: number; translated: number; word?: Word }
+
+/**
+ * Adds a sentence for each item of the word that has none, and translates examples that have no Vietnamese.
+ * Network work happens first; the word is then re-read and updated, so edits made meanwhile are kept.
+ */
+export async function fillWordExamples(id: number, f: Fetch = fetch, signal?: { stopped: boolean }): Promise<FillResult> {
+  const word = await db.words.get(id);
+  if (!word) return { added: 0, translated: 0 };
+  const found: Example[] = [];
+  for (const item of missingItems(word)) {
+    if (signal?.stopped) break;
+    const ex = await fetchExampleFor(item, f).catch(() => undefined);
+    if (ex === null) markNone(item.phrase);
+    if (ex && !found.some(x => same(x.en, ex.en))) found.push(ex);
+  }
+  const vi = new Map<string, string>();
+  for (const e of untranslated(word)) {
+    if (signal?.stopped) break;
+    const t = await translateVi(e.en, f);
+    if (t) vi.set(e.en, t);
+  }
+  if (!found.length && !vi.size) return { added: 0, translated: 0, word };
+  let added = 0, translated = 0;
+  const next = await db.transaction('rw', db.words, async () => {
+    const cur = await db.words.get(id);
+    if (!cur) return undefined;
+    const examples = cur.examples.map(e => {
+      const t = !e.vi?.trim() && vi.get(e.en);
+      if (t) { translated++; return { ...e, vi: t }; }
+      return e;
+    });
+    for (const ex of found) if (!examples.some(e => same(e.en, ex.en))) { examples.push(ex); added++; }
+    await db.words.update(id, { examples });
+    return { ...cur, examples };
+  });
+  return { added, translated, word: next };
+}
+
+/** Puts back examples added in the background into an edited copy of the word (form state), without losing local edits. */
+export function mergeExamples(local: Example[], stored: Example[]): Example[] {
+  const out = local.map(e => {
+    if (e.vi?.trim()) return e;
+    const s = stored.find(x => same(x.en, e.en));
+    return s?.vi ? { ...e, vi: s.vi } : e;
+  });
+  for (const s of stored) if (!out.some(e => same(e.en, s.en))) out.push(s);
+  return out;
+}
+
+/** How much is missing across words: items without a sentence, sentences without Vietnamese. */
+export function countMissing(words: Word[]): { items: number; translations: number; words: number } {
+  let items = 0, translations = 0, n = 0;
+  for (const w of words) {
+    const a = missingItems(w).length, b = untranslated(w).length;
+    items += a; translations += b;
+    if (a || b) n++;
+  }
+  return { items, translations, words: n };
+}

@@ -416,3 +416,5 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .mk-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-right: 8px; vertical-align: 1px; }
 .mk-tag.mk-coll { background: var(--accent-soft); color: var(--accent); }
 .mk-tag.mk-pv { background: var(--orange-soft); color: var(--orange); }
+.ex-for { margin: -4px 0 6px 14px; padding: 4px 0 4px 12px; border-left: 2px solid var(--accent-line); font-size: 15px; line-height: 1.5; }
+.ex-for .tiny { font-size: 13px; }

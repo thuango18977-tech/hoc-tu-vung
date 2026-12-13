@@ -13,6 +13,8 @@ import { addForm, addWord } from '../lib/related';
 import { LEVELS, levelFor } from '../lib/cefr';
 import type { CefrLevel, Word } from '../lib/types';
 import { recordWordDeletion } from '../lib/sync';
+import { fillWordExamples, isPhrasalVerb, mergeExamples } from '../lib/examples';
+import { ExampleFor } from '../components/ExampleFor';
 
 const blankWord = (deckId: number): Word => ({
   deckId, term: '', termKey: '', meaning: '', collocations: [], examples: [],
@@ -31,6 +33,15 @@ export default function WordEdit() {
   const [err, setErr] = useState('');
   const [newDeck, setNewDeck] = useState('');
   const [autoLv, setAutoLv] = useState<CefrLevel | null | undefined>(undefined);
+  const [filling, setFilling] = useState(false);
+  /** Finds example sentences (with Vietnamese) for collocations / phrasal verbs / forms that have none, in the background. */
+  const autoFill = async (wid: number) => {
+    setFilling(true);
+    try {
+      const r = await fillWordExamples(wid);
+      if (r.word && (r.added || r.translated)) setW(cur => cur && cur.id === wid ? { ...cur, examples: mergeExamples(cur.examples, r.word!.examples) } : cur);
+    } finally { setFilling(false); }
+  };
   const decks = useLiveQuery(() => db.decks.toArray(), []);
   const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
   const attempts = useLiveQuery(() => isNew ? [] : db.attempts.where('wordId').equals(id).reverse().sortBy('at'), [id, isNew]);
@@ -59,6 +70,7 @@ export default function WordEdit() {
       if (stored) await db.words.update(id, fn(stored));
     });
     setSaved(true);
+    autoFill(id);
   };
   const forms = w.forms ?? [], synonyms = w.synonyms ?? [], antonyms = w.antonyms ?? [];
   const save = async () => {
@@ -81,8 +93,10 @@ export default function WordEdit() {
     if (isNew) {
       const newId = await db.words.add({ ...rec, createdAt: Date.now() });
       nav(`/word/${newId}`, { replace: true });
+      autoFill(newId);
     } else {
       await db.words.put(rec);
+      autoFill(id);
     }
     setSaved(true);
   };
@@ -154,13 +168,14 @@ export default function WordEdit() {
           onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
         <PhrasalSuggest term={w.term} forms={forms} picked={w.collocations.map(c => c.phrase)}
           onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
-        {w.collocations.map((c, i) => (
-          <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
+        {w.collocations.map((c, i) => (<div key={i}>
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
             <input type="text" placeholder="cụm tiếng Anh" value={c.phrase} onChange={e => set({ collocations: w.collocations.map((x, j) => j === i ? { ...x, phrase: e.target.value } : x) })} />
             <input type="text" placeholder="nghĩa" value={c.meaning} onChange={e => set({ collocations: w.collocations.map((x, j) => j === i ? { ...x, meaning: e.target.value } : x) })} />
             <button className="icon-btn" aria-label="Xóa" onClick={() => set({ collocations: w.collocations.filter((_, j) => j !== i) })}>✕</button>
           </div>
-        ))}
+          <ExampleFor word={w} phrase={c.phrase} kind={isPhrasalVerb(c.phrase) ? 'pv' : 'coll'} busy={filling} />
+        </div>))}
         <div><button className="btn" onClick={() => set({ collocations: [...w.collocations, { phrase: '', meaning: '' }] })}>+ Thêm collocation</button></div>
 
         <h2>Ví dụ</h2>
@@ -179,14 +194,15 @@ export default function WordEdit() {
           onAddForm={f => pickInto(x => ({ forms: addForm(x.forms, f) }))}
           onAddSynonym={s => pickInto(x => ({ synonyms: addWord(x.synonyms, s) }))}
           onAddAntonym={a => pickInto(x => ({ antonyms: addWord(x.antonyms, a) }))} />
-        {forms.map((f, i) => (
-          <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
+        {forms.map((f, i) => (<div key={i}>
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
             <input type="text" placeholder="dạng từ" value={f.word} onChange={e => set({ forms: forms.map((x, j) => j === i ? { ...x, word: e.target.value } : x) })} />
             <input type="text" placeholder="từ loại" style={{ width: 110 }} value={f.pos} onChange={e => set({ forms: forms.map((x, j) => j === i ? { ...x, pos: e.target.value } : x) })} />
             <input type="text" placeholder="nghĩa" value={f.meaning} onChange={e => set({ forms: forms.map((x, j) => j === i ? { ...x, meaning: e.target.value } : x) })} />
             <button className="icon-btn" aria-label="Xóa" onClick={() => set({ forms: forms.filter((_, j) => j !== i) })}>✕</button>
           </div>
-        ))}
+          {!/\s/.test(f.word.trim()) && <ExampleFor word={w} phrase={f.word} kind="form" busy={filling} />}
+        </div>))}
         <div><button className="btn" onClick={() => set({ forms: [...forms, { word: '', pos: '', meaning: '' }] })}>+ Thêm dạng từ</button></div>
         <WordList label="Đồng nghĩa" words={synonyms} onChange={v => set({ synonyms: v })} />
         <WordList label="Trái nghĩa" words={antonyms} onChange={v => set({ antonyms: v })} />

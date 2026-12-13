@@ -87,7 +87,7 @@ export default function CollocationSuggest({ term, picked, onPick, autoLoad }: P
           })}
         </ul>
       )}
-      <div className="muted tiny">Nguồn: Datamuse (cụm từ hay gặp), Tatoeba (câu ví dụ), MyMemory (dịch máy, nên xem lại nghĩa).</div>
+      <div className="muted tiny">Nguồn: Datamuse (cụm từ hay gặp), Tatoeba (câu ví dụ), Google Dịch hoặc MyMemory (dịch máy, nên xem lại nghĩa).</div>
     </div>
   );
 }
