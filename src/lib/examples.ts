@@ -3,8 +3,9 @@
  * with a Vietnamese translation. This finds what is missing, fetches sentences (Tatoeba) and translations
  * (Google / MyMemory), and adds them to the word's examples.
  */
+import { cachedFetch } from './httpcache';
 import { db } from './db';
-import { fetchSentences, translateVi } from './suggest';
+import { fetchSentences, mapLimit, translateVi } from './suggest';
 import { examplesForForm, examplesForPhrase } from './wordpractice';
 import { PHRASAL_VERBS } from '../data/phrasal-verbs';
 import type { Example, Word } from './types';
@@ -53,7 +54,7 @@ export const untranslated = (word: Word) => word.examples.filter(e => e.en.trim(
 type Fetch = typeof fetch;
 
 /** One example sentence for the item (Tatoeba, those with a Vietnamese translation first), translated when it has none. */
-export async function fetchExampleFor(item: ExampleItem, f: Fetch = fetch): Promise<Example | null> {
+export async function fetchExampleFor(item: ExampleItem, f: Fetch = cachedFetch): Promise<Example | null> {
   // Throws on a network error (so the item is not marked as having no sentence); null when Tatoeba has none.
   const ex: Example | null = (await fetchSentences(item.phrase, f, 3))[0] ?? null;
   if (!ex) return null;
@@ -68,22 +69,25 @@ export interface FillResult { added: number; translated: number; word?: Word }
  * Adds a sentence for each item of the word that has none, and translates examples that have no Vietnamese.
  * Network work happens first; the word is then re-read and updated, so edits made meanwhile are kept.
  */
-export async function fillWordExamples(id: number, f: Fetch = fetch, signal?: { stopped: boolean }): Promise<FillResult> {
+export async function fillWordExamples(id: number, f: Fetch = cachedFetch, signal?: { stopped: boolean }): Promise<FillResult> {
   const word = await db.words.get(id);
   if (!word) return { added: 0, translated: 0 };
+  // Sentences and translations are fetched a few at a time in parallel (instead of one after another).
   const found: Example[] = [];
-  for (const item of missingItems(word)) {
-    if (signal?.stopped) break;
-    const ex = await fetchExampleFor(item, f).catch(() => undefined);
-    if (ex === null) markNone(item.phrase);
-    if (ex && !found.some(x => same(x.en, ex.en))) found.push(ex);
-  }
   const vi = new Map<string, string>();
-  for (const e of untranslated(word)) {
-    if (signal?.stopped) break;
-    const t = await translateVi(e.en, f);
-    if (t) vi.set(e.en, t);
-  }
+  await Promise.all([
+    mapLimit(missingItems(word), 3, async item => {
+      if (signal?.stopped) return;
+      const ex = await fetchExampleFor(item, f).catch(() => undefined);
+      if (ex === null) markNone(item.phrase);
+      if (ex && !found.some(x => same(x.en, ex.en))) found.push(ex);
+    }),
+    mapLimit(untranslated(word), 3, async e => {
+      if (signal?.stopped) return;
+      const t = await translateVi(e.en, f);
+      if (t) vi.set(e.en, t);
+    }),
+  ]);
   if (!found.length && !vi.size) return { added: 0, translated: 0, word };
   let added = 0, translated = 0;
   const next = await db.transaction('rw', db.words, async () => {

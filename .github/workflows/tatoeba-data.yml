@@ -1,0 +1,36 @@
+name: Update Tatoeba English–Vietnamese data
+# Downloads Tatoeba's English and Vietnamese sentences and their links, and commits public/data/tatoeba-en-vi.json
+# to the branch. Run by hand (Actions → this workflow → Run workflow), or on a pull request that changes the script.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [scripts/build-tatoeba.mjs, .github/workflows/tatoeba-data.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download Tatoeba exports
+        run: |
+          mkdir -p /tmp/tat && cd /tmp/tat
+          base=https://downloads.tatoeba.org/exports/per_language
+          curl -fsSLO $base/eng/eng_sentences.tsv.bz2
+          curl -fsSLO $base/vie/vie_sentences.tsv.bz2
+          curl -fsSLO $base/vie/vie-eng_links.tsv.bz2
+          bunzip2 -f *.bz2 && ls -la
+      - run: node scripts/build-tatoeba.mjs /tmp/tat/eng_sentences.tsv /tmp/tat/vie_sentences.tsv /tmp/tat/vie-eng_links.tsv
+      - name: Commit if changed
+        run: |
+          git add public/data/tatoeba-en-vi.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: update Tatoeba English–Vietnamese sentences"
+          git push

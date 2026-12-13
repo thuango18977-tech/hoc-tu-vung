@@ -2,6 +2,7 @@
  * Phrasal-verb suggestions for a word: from the built-in list (with Vietnamese meanings) and from Datamuse,
  * which shows which particles most often follow the verb in Google Books ("carry" → out, on, over…).
  */
+import { cachedFetch } from './httpcache';
 import { PARTICLES, PHRASAL_VERBS } from '../data/phrasal-verbs';
 import { normPos } from './wordpractice';
 import type { WordForm } from './types';
@@ -36,7 +37,7 @@ export function buildPhrasal(verbs: string[], datamuse: Record<string, DatamuseW
   return out.slice(0, max);
 }
 
-export async function fetchPhrasal(term: string, forms: WordForm[] = [], f: Fetch = fetch): Promise<PhrasalSuggestion[]> {
+export async function fetchPhrasal(term: string, forms: WordForm[] = [], f: Fetch = cachedFetch): Promise<PhrasalSuggestion[]> {
   const verbs = verbsOf(term, forms).slice(0, 3);
   const dm: Record<string, DatamuseWord[]> = {};
   await Promise.all(verbs.map(async v => {

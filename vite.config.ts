@@ -31,6 +31,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,json,woff2}'],
+        // The sentence data (~1.9 MB) is not installed up front: it is fetched on the first lookup, then kept for offline use.
+        globIgnores: ['**/data/tatoeba-*.json'],
+        runtimeCaching: [{
+          urlPattern: /\/data\/tatoeba-[^/]*\.json$/,
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'sentence-data', expiration: { maxEntries: 2 } },
+        }],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
       },
