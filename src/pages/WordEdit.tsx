@@ -98,7 +98,7 @@ export default function WordEdit() {
 
   return (
     <div className="stack">
-      <div className="row spread"><h1 style={{ margin: 0 }}>{isNew ? 'Thêm từ mới' : 'Sửa từ'}</h1>{!isNew && <StatePill state={w.state} />}</div>
+      <div className="row spread"><h1 style={{ margin: 0 }}>{isNew ? 'Thêm từ mới' : 'Sửa từ'}</h1>{!isNew && <div className="row" style={{ gap: 8 }}><StatePill state={w.state} /><button className="btn primary" onClick={() => nav(`/word/${id}/learn`)}>🎯 Luyện từ này</button></div>}</div>
       <div className="panel stack">
         {isNew && (
           <div className="row" style={{ flexWrap: 'nowrap' }}>
