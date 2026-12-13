@@ -2,7 +2,7 @@
  * Collocation suggestions from free, keyless, CORS-enabled web APIs:
  * - Datamuse (api.datamuse.com): word pairs that often appear together (Google Books n-grams).
  * - Tatoeba (api.tatoeba.org): real example sentences (CC BY 2.0 FR), with Vietnamese translations when they exist.
- * - MyMemory (api.mymemory.translated.net): machine translation to Vietnamese, used only when the user picks a suggestion.
+ * - Google Translate web endpoint, then MyMemory (api.mymemory.translated.net): machine translation to Vietnamese.
  */
 import type { Collocation, Example, Word } from './types';
 
@@ -104,15 +104,51 @@ export async function fetchSentences(word: string, f: Fetch = fetch, max = 8): P
   return list.map(s => ({ en: s.text, vi: vi(s) })).sort((a, b) => Number(!a.vi) - Number(!b.vi)).slice(0, max);
 }
 
-/** Machine translation English → Vietnamese. Returns '' on failure so the user can type it. */
-export async function translateVi(text: string, f: Fetch = fetch): Promise<string> {
-  if (!text.trim()) return '';
+const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+/** A Vietnamese syllable written without marks: onset + vowels + one of the few allowed endings ("khoan", "dung"). */
+const VI_SYLLABLE = /^(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]+(ch|ng|nh|[cmnpt])?$/;
+
+/** True when the text reads as Vietnamese: it has a Vietnamese letter (ă â đ ê ô ơ ư or a tone mark),
+ *  or every word could be a Vietnamese syllable written without marks. "Description" is not. */
+export function looksVietnamese(s: string): boolean {
+  const t = (s ?? '').trim();
+  if (!t) return false;
+  if (VI_LETTER.test(t)) return true;
+  const words = t.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  return words.length > 0 && words.every(w => VI_SYLLABLE.test(w));
+}
+
+/** A machine translation is kept only when it is Vietnamese and not just the English text echoed back
+ *  (MyMemory sometimes returns unrelated English from its memory, e.g. "Description" for "inner circle"). */
+function plausibleVi(en: string, vi: string): string {
+  const out = (vi ?? '').trim();
+  if (!out || /MYMEMORY WARNING/i.test(out) || out.toLowerCase() === en.trim().toLowerCase() || !looksVietnamese(out)) return '';
+  return out;
+}
+
+/** Google Translate's free web endpoint (no key). Returns '' on any failure. */
+async function googleVi(text: string, f: Fetch): Promise<string> {
+  try {
+    const j = await getJson(f, `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(text)}`);
+    if (!Array.isArray(j) || !Array.isArray(j[0])) return '';
+    return j[0].map((seg: unknown) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : '')).join('');
+  } catch { return ''; }
+}
+
+async function myMemoryVi(text: string, f: Fetch): Promise<string> {
   try {
     const j = await getJson(f, `https://api.mymemory.translated.net/get?langpair=en|vi&q=${encodeURIComponent(text)}`);
     const out = j?.responseData?.translatedText;
-    if (j?.responseStatus !== 200 || typeof out !== 'string' || /MYMEMORY WARNING/i.test(out)) return '';
-    return out;
+    return j?.responseStatus === 200 && typeof out === 'string' ? out : '';
   } catch { return ''; }
+}
+
+/** Machine translation English → Vietnamese: Google first, MyMemory as fallback. Returns '' when neither gives
+ *  plausible Vietnamese, so the user can type it. */
+export async function translateVi(text: string, f: Fetch = fetch): Promise<string> {
+  const t = text.trim();
+  if (!t) return '';
+  return plausibleVi(t, await googleVi(t, f)) || plausibleVi(t, await myMemoryVi(t, f));
 }
 
 /** Runs async tasks with limited parallelism (to be polite to free APIs). */

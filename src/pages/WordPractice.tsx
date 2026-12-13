@@ -5,7 +5,7 @@ import { db } from '../lib/db';
 import { Speak } from '../components/ui';
 import { LevelBadge } from './Decks';
 import { markMissed, saveAttempt } from '../lib/actions';
-import { fetchExample, fetchSentences, mapLimit } from '../lib/suggest';
+import { fetchExample, fetchSentences, looksVietnamese, mapLimit, translateVi } from '../lib/suggest';
 import { nextStreak, type Streak } from '../lib/drill';
 import { useActiveTimer } from '../hooks/useActiveTimer';
 import {
@@ -71,6 +71,58 @@ function useExtraSentences(word: Word | undefined) {
   return { extra, loading };
 }
 
+// ---------- Vietnamese for whatever lacks it (machine translation, cached) ----------
+
+const MT_PREFIX = 'mt-vi:';
+function mtCached(text: string): string | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(MT_PREFIX + text) ?? 'null');
+    // A failed lookup is retried after a day; a good translation is kept.
+    return c && (c.vi || Date.now() - c.at < 864e5) ? c.vi : null;
+  } catch { return null; }
+}
+
+/** Vietnamese machine translations of the given English texts (Google, then MyMemory), cached in localStorage. */
+function useViTranslations(texts: string[]): Record<string, string> {
+  const [mt, setMt] = useState<Record<string, string>>({});
+  const sig = [...new Set(texts)].sort().join('\n');
+  useEffect(() => {
+    let live = true;
+    const todo: string[] = [];
+    const now: Record<string, string> = {};
+    for (const t of sig ? sig.split('\n') : []) {
+      const c = mtCached(t);
+      if (c !== null) now[t] = c; else todo.push(t);
+    }
+    setMt(m => ({ ...m, ...now }));
+    mapLimit(todo, 2, async t => {
+      const vi = await translateVi(t);
+      try { localStorage.setItem(MT_PREFIX + t, JSON.stringify({ at: Date.now(), vi })); } catch { /* storage full */ }
+      return { t, vi };
+    }, r => { if (live) setMt(m => ({ ...m, [r.t]: r.vi })); });
+    return () => { live = false; };
+  }, [sig]);
+  return mt;
+}
+
+/** A stored meaning that is missing or not Vietnamese (e.g. "Description") is replaced by its machine translation. */
+const badMeaning = (m?: string) => !m?.trim() || !looksVietnamese(m);
+
+async function setCollMeaning(id: number, phrase: string, meaning: string) {
+  const w = await db.words.get(id);
+  if (w) await db.words.update(id, { collocations: w.collocations.map(c => (c.phrase === phrase ? { ...c, meaning } : c)) });
+}
+async function setFormMeaning(w: Word, word: string, meaning: string) {
+  const cur = await db.words.get(w.id!);
+  if (!cur) return;
+  if (cur.term === word) await db.words.update(cur.id!, { meaning });
+  else await db.words.update(cur.id!, { forms: (cur.forms ?? []).map(f => (f.word === word ? { ...f, meaning } : f)) });
+}
+async function setExampleVi(id: number, en: string, vi: string) {
+  const w = await db.words.get(id);
+  if (w) await db.words.update(id, { examples: w.examples.map(e => (e.en === en ? { ...e, vi } : e)) });
+}
+
 async function saveExample(id: number, ex: Example) {
   const w = await db.words.get(id);
   if (!w || w.examples.some(e => e.en.trim().toLowerCase() === ex.en.trim().toLowerCase())) return;
@@ -92,23 +144,33 @@ export default function WordPractice() {
   const word = useLiveQuery(() => db.words.get(id).then(w => w ?? null), [id]);
   const pool = useLiveQuery(() => db.words.toArray(), []);
   const { extra, loading } = useExtraSentences(word ?? undefined);
+  const needMt = !word ? [] : [
+    ...word.collocations.filter(c => c.phrase.trim() && badMeaning(c.meaning)).map(c => c.phrase.trim()),
+    ...wordFamily(word).slice(1).filter(f => badMeaning(f.meaning)).map(f => f.word.trim()),
+    ...word.examples.filter(e => e.en.trim() && !e.vi?.trim()).map(e => e.en.trim()),
+    ...Object.values(extra).flat().filter(e => !e.vi?.trim()).map(e => e.en.trim()),
+  ];
+  const mt = useViTranslations(needMt);
   const [run, setRun] = useState<Run | null>(null);
   useActiveTimer(true);
 
+  const fixed = useMemo(() => word && withVietnamese(word, mt), [word, mt]);
+  const extraVi = useMemo(() => Object.fromEntries(Object.entries(extra).map(([k, l]) => [k, l.map(e => (e.vi?.trim() ? e : { ...e, vi: mt[e.en.trim()] ?? '' }))])), [extra, mt]);
   const collSets = useMemo(() => {
-    if (!word || !pool) return null;
-    return Object.fromEntries((['meaning', 'order', 'write'] as CollKind[]).map(k => [k, buildCollSet(word, k, pool, extra).length])) as Record<CollKind, number>;
-  }, [word, pool, extra]);
+    if (!fixed || !pool) return null;
+    return Object.fromEntries((['meaning', 'order', 'write'] as CollKind[]).map(k => [k, buildCollSet(fixed, k, pool, extraVi).length])) as Record<CollKind, number>;
+  }, [fixed, pool, extraVi]);
   const formSets = useMemo(() => {
-    if (!word) return null;
-    return Object.fromEntries((['pos', 'order', 'fill'] as FormKind[]).map(k => [k, buildFormSet(word, k, extra).length])) as Record<FormKind, number>;
-  }, [word, extra]);
+    if (!fixed) return null;
+    return Object.fromEntries((['pos', 'order', 'fill'] as FormKind[]).map(k => [k, buildFormSet(fixed, k, extraVi).length])) as Record<FormKind, number>;
+  }, [fixed, extraVi]);
 
   if (word === undefined || !pool) return null;
   if (!word) return <div className="panel">Không tìm thấy từ này. <Link to="/decks">Về Bộ từ</Link></div>;
 
   const start = (t: Tab, kind: CollKind | FormKind) => {
-    const qs: AnyQ[] = t === 'coll' ? buildCollSet(word, kind as CollKind, pool, extra) : buildFormSet(word, kind as FormKind, extra);
+    const w = fixed ?? word;
+    const qs: AnyQ[] = t === 'coll' ? buildCollSet(w, kind as CollKind, pool, extraVi) : buildFormSet(w, kind as FormKind, extraVi);
     if (qs.length) setRun({ tab: t, kind, queue: qs, total: qs.length, done: 0, wrong: new Set(), streak: { current: 0, best: 0 }, seq: 0 });
   };
 
@@ -208,8 +270,9 @@ export default function WordPractice() {
                 const fetched = own.length ? [] : extra[sentenceKey(c.phrase)];
                 return (
                   <div key={c.phrase} className="wp-item">
-                    <div className="wp-item-head"><b className="wp-phrase">{c.phrase}</b><Speak text={c.phrase} /><span className="wp-item-meaning">{c.meaning}</span></div>
-                    <Examples own={own} fetched={fetched} phrase={c.phrase} loading={loading > 0} onSave={ex => saveExample(word.id!, ex)} />
+                    <div className="wp-item-head"><b className="wp-phrase">{c.phrase}</b><Speak text={c.phrase} /><Meaning stored={c.meaning} mt={mt[c.phrase.trim()]} onUse={m => setCollMeaning(word.id!, c.phrase, m)} /></div>
+                    <Examples own={own} fetched={fetched} phrase={c.phrase} loading={loading > 0} mt={mt}
+                      onSave={ex => saveExample(word.id!, ex)} onSaveVi={(en, vi) => setExampleVi(word.id!, en, vi)} />
                   </div>
                 );
               })}
@@ -233,9 +296,11 @@ export default function WordPractice() {
                     <b className="wp-phrase">{f.word}</b><Speak text={f.word} />
                     {p ? <span className="wp-pos">{POS_LABEL[p]}</span> : f.pos ? <span className="wp-pos">{f.pos}</span> : null}
                     {i === 0 && <span className="tiny muted">từ gốc</span>}
-                    <span className="wp-item-meaning">{f.meaning}</span>
+                    {i === 0 ? <span className="wp-item-meaning">{f.meaning}</span>
+                      : <Meaning stored={f.meaning} mt={mt[f.word.trim()]} onUse={m => setFormMeaning(word, f.word, m)} />}
                   </div>
-                  <Examples own={own.slice(0, 2)} fetched={fetched?.slice(0, 2)} phrase={f.word} loading={loading > 0} onSave={ex => saveExample(word.id!, ex)} />
+                  <Examples own={own.slice(0, 2)} fetched={fetched?.slice(0, 2)} phrase={f.word} loading={loading > 0} mt={mt}
+                    onSave={ex => saveExample(word.id!, ex)} onSaveVi={(en, vi) => setExampleVi(word.id!, en, vi)} />
                 </div>
               );
             })}
@@ -268,24 +333,55 @@ function ExerciseTiles<K extends string>({ labels, hints, counts, icons, onPick,
   );
 }
 
-function Examples({ own, fetched, phrase, loading, onSave }: { own: Example[]; fetched?: Example[]; phrase: string; loading: boolean; onSave: (ex: Example) => void }) {
-  if (own.length) return <ul className="wp-ex">{own.map((e, i) => <ExLine key={i} e={e} phrase={phrase} />)}</ul>;
+/** The stored meaning, or (when it is missing or not Vietnamese) a machine translation with a button to keep it. */
+function Meaning({ stored, mt, onUse }: { stored: string; mt?: string; onUse: (m: string) => void }) {
+  if (!badMeaning(stored)) return <span className="wp-item-meaning">{stored}</span>;
+  return (
+    <span className="wp-item-meaning">
+      {stored?.trim() && <s className="muted" title="Nghĩa đã lưu không phải tiếng Việt">{stored}</s>}{' '}
+      {mt ? <>{mt} <span className="wp-mt">dịch máy</span> <button className="link-btn tiny" onClick={() => onUse(mt)}>Lưu nghĩa này</button></>
+        : mt === '' ? <span className="tiny">chưa có nghĩa tiếng Việt</span> : <span className="tiny">đang dịch…</span>}
+    </span>
+  );
+}
+
+function Examples({ own, fetched, phrase, loading, mt, onSave, onSaveVi }: {
+  own: Example[]; fetched?: Example[]; phrase: string; loading: boolean; mt: Record<string, string>;
+  onSave: (ex: Example) => void; onSaveVi: (en: string, vi: string) => void;
+}) {
+  const vi = (e: Example) => mt[e.en.trim()];
+  if (own.length) return <ul className="wp-ex">{own.map((e, i) => <ExLine key={i} e={e} phrase={phrase} mtVi={vi(e)} onSaveVi={v => onSaveVi(e.en, v)} />)}</ul>;
   if (fetched === undefined) return <div className="tiny muted">{loading ? 'Đang tìm câu ví dụ…' : 'Chưa có câu ví dụ.'}</div>;
   if (!fetched.length) return <div className="tiny muted">Chưa có câu ví dụ (không tìm thấy trên Tatoeba).</div>;
   return (
     <ul className="wp-ex">
-      {fetched.map((e, i) => <ExLine key={i} e={e} phrase={phrase} extra={<>
-        <span className="tiny muted"> · Tatoeba </span><button className="link-btn tiny" onClick={() => onSave(e)}>Lưu vào từ</button>
+      {fetched.map((e, i) => <ExLine key={i} e={e} phrase={phrase} mtVi={vi(e)} extra={<>
+        <span className="tiny muted"> · Tatoeba </span><button className="link-btn tiny" onClick={() => onSave(e.vi?.trim() ? e : { ...e, vi: vi(e) ?? '' })}>Lưu vào từ</button>
       </>} />)}
     </ul>
   );
 }
 
-function ExLine({ e, phrase, extra }: { e: Example; phrase: string; extra?: ReactNode }) {
+/** One example: English with the phrase marked, then its Vietnamese (stored, or machine-translated and marked so). */
+function ExLine({ e, phrase, extra, mtVi, onSaveVi }: { e: Example; phrase: string; extra?: ReactNode; mtVi?: string; onSaveVi?: (vi: string) => void }) {
+  const stored = e.vi?.trim();
   return (
     <li>
       <span><Marked text={e.en} phrase={phrase} /></span> <Speak text={e.en} />{extra}
-      {e.vi && <div className="small muted">{e.vi}</div>}
+      {stored ? <div className="small muted">{stored}</div>
+        : mtVi ? <div className="small muted">{mtVi} <span className="wp-mt">dịch máy</span>
+            {onSaveVi && <> <button className="link-btn tiny" onClick={() => onSaveVi(mtVi)}>Lưu bản dịch</button></>}</div>
+        : mtVi === undefined ? <div className="tiny muted">Đang dịch…</div> : null}
     </li>
   );
+}
+
+/** The word with missing / non-Vietnamese collocation and form meanings, and missing example translations, filled from machine translation. */
+function withVietnamese(w: Word, mt: Record<string, string>): Word {
+  return {
+    ...w,
+    collocations: w.collocations.map(c => (badMeaning(c.meaning) && mt[c.phrase.trim()] ? { ...c, meaning: mt[c.phrase.trim()] } : c)),
+    forms: w.forms?.map(f => (badMeaning(f.meaning) && mt[f.word.trim()] ? { ...f, meaning: mt[f.word.trim()] } : f)),
+    examples: w.examples.map(e => (!e.vi?.trim() && mt[e.en.trim()] ? { ...e, vi: mt[e.en.trim()] } : e)),
+  };
 }
