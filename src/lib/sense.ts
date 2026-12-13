@@ -93,3 +93,40 @@ export function auditWord(word: Word): Issue[] {
   });
   return out;
 }
+
+/** Examples that fit the meanings (or cannot be judged), best first; those that clearly do not fit are dropped. */
+export function keepSense<T extends Example>(list: T[], meanings: string[], max = Infinity): T[] {
+  return rankBySense(list, meanings).filter(e => senseScore(e.vi, meanings) !== 0).slice(0, max);
+}
+
+export interface SenseOption { pos: string; vi: string; en?: string; agreed?: boolean }
+interface SenseLike { pos: string; vi: string[]; en: string[]; hints?: Record<string, string>; agreed?: string[] }
+
+/**
+ * A few clearly different senses to choose from: the best meaning of each part of speech first (one both dictionaries
+ * agree on when there is one), then the next ones, up to `max`. Each has an English gloss when one is known.
+ */
+export function senseOptions(senses: SenseLike[], max = 4): SenseOption[] {
+  const queues = senses.filter(s => s.vi.length).map(s => {
+    const agreed = s.agreed ?? [];
+    const order = [...agreed, ...s.vi.filter(v => !agreed.includes(v))];
+    return { s, order, used: 0 };
+  });
+  const out: SenseOption[] = [];
+  const seen = new Set<string>();
+  for (let round = 0; out.length < max && queues.some(q => q.used < q.order.length); round++) {
+    for (const q of queues) {
+      if (out.length >= max) break;
+      while (q.used < q.order.length) {
+        const vi = q.order[q.used++];
+        const key = vi.replace(/^\([^)]*\)\s*/, '').toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const en = q.s.hints?.[vi] ?? (round === 0 ? q.s.en[0] : undefined);
+        out.push({ pos: q.s.pos, vi, ...(en ? { en } : {}), ...(q.s.agreed?.includes(vi) ? { agreed: true } : {}) });
+        break;
+      }
+    }
+  }
+  return out;
+}

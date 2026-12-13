@@ -71,8 +71,12 @@ export async function fetchExampleFor(item: ExampleItem, f: Fetch = cachedFetch)
     const more = await fetchSentences(item.phrase, f, 5).catch(e => { if (ex) return [] as Example[]; throw e; });
     ex = pick([...local, ...more]);
   }
+  // No guessing: a sentence whose translation shows another sense is not used (the item counts as having none).
+  if (ex && meanings.length && senseScore(ex.vi, meanings) === 0) return null;
   if (!ex) return null;
-  return ex.vi?.trim() ? ex : { en: ex.en, vi: await translateVi(ex.en, f) };
+  if (ex.vi?.trim()) return ex;
+  const vi = await translateVi(ex.en, f);
+  return meanings.length && senseScore(vi, meanings) === 0 ? null : { en: ex.en, vi };
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

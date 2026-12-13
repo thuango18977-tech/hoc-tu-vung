@@ -7,6 +7,7 @@ import { LevelBadge } from './Decks';
 import { markMissed, saveAttempt } from '../lib/actions';
 import { fetchSentences, looksVietnamese, mapLimit, translateVi } from '../lib/suggest';
 import { nextStreak, type Streak } from '../lib/drill';
+import { keepSense } from '../lib/sense';
 import { useActiveTimer } from '../hooks/useActiveTimer';
 import {
   buildCollSet, buildFormSet, COLL_HINT, COLL_LABEL, examplesForForm, examplesForPhrase, FORM_HINT, FORM_LABEL, normPos, POS_LABEL,
@@ -23,7 +24,7 @@ type Run = { tab: Tab; kind: CollKind | FormKind; queue: AnyQ[]; total: number; 
 // ---------- sentences from Tatoeba for collocations / forms the word has no example of ----------
 
 // v2: entries saved before 2026-12-13 could hold an empty list from a failed request, which read as "not found".
-const CACHE_PREFIX = 'wp-sent2:';
+const CACHE_PREFIX = 'wp-sent3:'; // v3: sentences filtered by the word's meaning
 const CACHE_DAYS = 14;
 function cached(k: string): Example[] | null {
   try {
@@ -50,14 +51,14 @@ function useExtraSentences(word: Word | undefined) {
       const k = sentenceKey(c.phrase);
       const hit = cached(k);
       if (hit) now[k] = hit;
-      else jobs.push({ k, run: () => fetchSentences(c.phrase, undefined, 1) });
+      else jobs.push({ k, run: () => fetchSentences(c.phrase, undefined, 5).then(l => keepSense(l, [c.meaning, word.meaning], 1)) });
     }
     for (const f of wordFamily(word)) {
       if (/\s/.test(f.word.trim()) || examplesForForm(word, f.word).length) continue;
       const k = sentenceKey(f.word);
       const hit = cached(k);
       if (hit) now[k] = hit;
-      else jobs.push({ k, run: () => fetchSentences(f.word, undefined, 3) });
+      else jobs.push({ k, run: () => fetchSentences(f.word, undefined, 6).then(l => keepSense(l, [f.meaning ?? '', word.meaning], 3)) });
     }
     setExtra(now);
     if (!jobs.length) return;
