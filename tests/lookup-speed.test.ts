@@ -59,9 +59,9 @@ describe('bundled sentences', () => {
   beforeEach(() => setCorpus(PAIRS));
   afterEach(() => setCorpus(null));
 
-  it('finds whole phrases only, medium length first', () => {
+  it('finds whole words (plural too, not a hyphenated compound), medium length first', () => {
     const list = searchCorpus(PAIRS.map(([id, en, vi]) => ({ id, en, vi, low: en.toLowerCase() })), 'decision');
-    expect(list.map(x => x.en)).toEqual(['We have to make a decision about this before tomorrow.', 'He made a decision.']);
+    expect(list.map(x => x.en)).toEqual(['We have to make a decision about this before tomorrow.', 'He made a decision.', 'Decisions are hard.']);
   });
 
   it('gives the human translation of a known sentence', async () => {
@@ -77,11 +77,11 @@ describe('bundled sentences', () => {
 
   it('fetchSentences asks Tatoeba only when bundled ones are too few, and keeps them if it fails', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify({ data: [{ text: 'A decision was made.', translations: [] }] })));
-    expect((await fetchSentences('decision', f as any, 2)).length).toBe(2);
+    expect((await fetchSentences('decision', f as any, 3)).length).toBe(3);
     expect(f).not.toHaveBeenCalled();
-    expect((await fetchSentences('decision', f as any, 3)).map(x => x.en)).toEqual([PAIRS[1][1], PAIRS[0][1], 'A decision was made.']);
+    expect((await fetchSentences('decision', f as any, 4)).map(x => x.en)).toEqual([PAIRS[1][1], PAIRS[0][1], PAIRS[2][1], 'A decision was made.']);
     const down = vi.fn(async () => { throw new Error('offline'); });
-    expect((await fetchSentences('decision', down as any, 5)).length).toBe(2);
+    expect((await fetchSentences('decision', down as any, 5)).length).toBe(3);
     expect(await findSentences('nothing here')).toEqual([]);
   });
 
@@ -96,10 +96,34 @@ describe('bundled sentences', () => {
     const parts: number[] = [];
     const done = lookup('decision', f as any, r => parts.push(r.examples.length));
     await new Promise(r => setTimeout(r, 10));
-    expect(parts).toEqual([2]);
+    expect(parts).toEqual([3]);
     release();
     const r = await done;
     expect(r.senses[0].en).toEqual(['a choice']);
-    expect(r.examples.map(x => x.en)).toEqual([PAIRS[1][1], PAIRS[0][1], 'Online decision here.']);
+    expect(r.examples.map(x => x.en)).toEqual([PAIRS[1][1], PAIRS[0][1], PAIRS[2][1], 'Online decision here.']);
+  });
+});
+
+describe('bundled sentences: inflected phrases', () => {
+  const list = [
+    [5, 'She made a quick decision yesterday.', 'Cô ấy đã quyết định nhanh hôm qua.'],
+    [6, 'They made the decision to leave early.', 'Họ đã quyết định rời đi sớm.'],
+    [7, 'You must make a decision now.', 'Bạn phải quyết định ngay bây giờ.'],
+    [8, 'Prices rose sharply last year.', 'Giá đã tăng mạnh năm ngoái.'],
+  ].map(([id, en, vi]) => ({ id: id as number, en: en as string, vi: vi as string, low: (en as string).toLowerCase() }));
+
+  it('finds inflected forms and changed articles, exact phrase first', () => {
+    expect(searchCorpus(list, 'make a decision').map(x => x.en)).toEqual([
+      'You must make a decision now.', 'They made the decision to leave early.',
+    ]);
+    expect(searchCorpus(list, 'rise sharply').map(x => x.en)).toEqual(['Prices rose sharply last year.']);
+  });
+
+  it('fetchSentences returns a bundled inflected match without the network', async () => {
+    setCorpus(list.map(x => [x.id, x.en, x.vi]));
+    const f = vi.fn();
+    expect((await fetchSentences('rise sharply', f as any, 1))[0].vi).toBe('Giá đã tăng mạnh năm ngoái.');
+    expect(f).not.toHaveBeenCalled();
+    setCorpus(null);
   });
 });

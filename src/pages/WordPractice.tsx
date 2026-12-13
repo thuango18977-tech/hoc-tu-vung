@@ -5,7 +5,7 @@ import { db } from '../lib/db';
 import { Speak } from '../components/ui';
 import { LevelBadge } from './Decks';
 import { markMissed, saveAttempt } from '../lib/actions';
-import { fetchExample, fetchSentences, looksVietnamese, mapLimit, translateVi } from '../lib/suggest';
+import { fetchSentences, looksVietnamese, mapLimit, translateVi } from '../lib/suggest';
 import { nextStreak, type Streak } from '../lib/drill';
 import { useActiveTimer } from '../hooks/useActiveTimer';
 import {
@@ -22,7 +22,8 @@ type Run = { tab: Tab; kind: CollKind | FormKind; queue: AnyQ[]; total: number; 
 
 // ---------- sentences from Tatoeba for collocations / forms the word has no example of ----------
 
-const CACHE_PREFIX = 'wp-sent:';
+// v2: entries saved before 2026-12-13 could hold an empty list from a failed request, which read as "not found".
+const CACHE_PREFIX = 'wp-sent2:';
 const CACHE_DAYS = 14;
 function cached(k: string): Example[] | null {
   try {
@@ -49,23 +50,24 @@ function useExtraSentences(word: Word | undefined) {
       const k = sentenceKey(c.phrase);
       const hit = cached(k);
       if (hit) now[k] = hit;
-      else jobs.push({ k, run: async () => { const ex = await fetchExample(c.phrase); return ex ? [ex] : []; } });
+      else jobs.push({ k, run: () => fetchSentences(c.phrase, undefined, 1) });
     }
     for (const f of wordFamily(word)) {
       if (/\s/.test(f.word.trim()) || examplesForForm(word, f.word).length) continue;
       const k = sentenceKey(f.word);
       const hit = cached(k);
       if (hit) now[k] = hit;
-      else jobs.push({ k, run: () => fetchSentences(f.word, undefined, 3).catch(() => []) });
+      else jobs.push({ k, run: () => fetchSentences(f.word, undefined, 3) });
     }
     setExtra(now);
     if (!jobs.length) return;
     setLoading(jobs.length);
-    mapLimit(jobs, 4, async j => {
-      const list = await j.run().catch(() => [] as Example[]);
-      store(j.k, list);
+    mapLimit(jobs, 3, async j => {
+      // A failed request (offline, Tatoeba too slow) is not "no sentence": it is not saved, and tried again next time.
+      const list = await j.run().catch(() => null);
+      if (list) store(j.k, list);
       return { k: j.k, list };
-    }, r => { if (live) { setExtra(e => ({ ...e, [r.k]: r.list })); setLoading(n => n - 1); } });
+    }, r => { if (live) { if (r.list) setExtra(e => ({ ...e, [r.k]: r.list! })); setLoading(n => n - 1); } });
     return () => { live = false; };
   }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   return { extra, loading };
@@ -351,7 +353,7 @@ function Examples({ own, fetched, phrase, loading, mt, onSave, onSaveVi }: {
 }) {
   const vi = (e: Example) => mt[e.en.trim()];
   if (own.length) return <ul className="wp-ex">{own.map((e, i) => <ExLine key={i} e={e} phrase={phrase} mtVi={vi(e)} onSaveVi={v => onSaveVi(e.en, v)} />)}</ul>;
-  if (fetched === undefined) return <div className="tiny muted">{loading ? 'Đang tìm câu ví dụ…' : 'Chưa có câu ví dụ.'}</div>;
+  if (fetched === undefined) return <div className="tiny muted">{loading ? 'Đang tìm câu ví dụ…' : 'Chưa tải được câu ví dụ (mạng chậm hoặc mất mạng). Mở lại trang để thử lại.'}</div>;
   if (!fetched.length) return <div className="tiny muted">Chưa có câu ví dụ (không tìm thấy trên Tatoeba).</div>;
   return (
     <ul className="wp-ex">

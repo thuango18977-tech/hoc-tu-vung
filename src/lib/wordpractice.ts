@@ -28,11 +28,11 @@ export const FORM_HINT: Record<FormKind, string> = {
 // ---------- finding a phrase or a word form in a sentence ----------
 
 /** Placeholder words in a collocation ("make sth up", "on one's own"): stand for 0–3 words of the sentence. */
-const SLOT = new Set(['sth', 'sb', 'something', 'somebody', 'someone', "one's", 'ones', 'oneself', 'smth', 'st', 'sb\'s', 'sth\'s', '...', '…']);
+export const SLOT = new Set(['sth', 'sb', 'something', 'somebody', 'someone', "one's", 'ones', 'oneself', 'smth', 'st', 'sb\'s', 'sth\'s', '...', '…']);
 /** Articles are often swapped in real sentences ("carry a load" / "carry the load" / "carry loads"). */
-const ARTICLES = new Set(['a', 'an', 'the']);
+export const ARTICLES = new Set(['a', 'an', 'the']);
 
-function formsOf(w: string): Set<string> {
+export function formsOf(w: string): Set<string> {
   const base = normWord(w);
   const out = new Set(inflections(base));
   // Irregular verbs that often appear in collocations.

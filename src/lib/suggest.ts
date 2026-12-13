@@ -65,8 +65,12 @@ export function pickExample(phrase: string, sentences: TatoebaSentence[]): Examp
   return { en: best.text, vi: vi(best) };
 }
 
-async function getJson(f: Fetch, url: string): Promise<any> {
-  const r = await f(url);
+/** Tatoeba's API sometimes hangs for a long time: give up after this long so the page can say so. */
+export const TATOEBA_TIMEOUT = 12000;
+
+async function getJson(f: Fetch, url: string, timeoutMs = 0): Promise<any> {
+  const r = await (timeoutMs && typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+    ? f(url, { signal: AbortSignal.timeout(timeoutMs) }) : f(url));
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
@@ -91,7 +95,7 @@ export async function fetchExample(phrase: string, f: Fetch = cachedFetch): Prom
   // One request (Tatoeba can take ~10 s): English sentences with all their translations; pickExample prefers a Vietnamese one.
   const url = `https://api.tatoeba.org/unstable/sentences?lang=eng&sort=relevance&limit=10&showtrans=all&q=${encodeURIComponent(`"${phrase}"`)}`;
   try {
-    const j = await getJson(f, url);
+    const j = await getJson(f, url, TATOEBA_TIMEOUT);
     return pickExample(phrase, j.data ?? []);
   } catch { return null; }
 }
@@ -101,7 +105,7 @@ export async function fetchSentencesOnline(word: string, f: Fetch = cachedFetch,
   const w = word.trim();
   if (!w) return [];
   const url = `https://api.tatoeba.org/unstable/sentences?lang=eng&sort=relevance&limit=20&showtrans=all&q=${encodeURIComponent(`"${w}"`)}`;
-  const j = await getJson(f, url);
+  const j = await getJson(f, url, TATOEBA_TIMEOUT);
   const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`\\b${esc}\\b`, 'i');
   const vi = (s: TatoebaSentence) => (s.translations ?? []).flat().find(x => x.lang === 'vie')?.text ?? '';
