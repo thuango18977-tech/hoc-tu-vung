@@ -5,6 +5,8 @@
  *   and sent only to api.anthropic.com. Gives a score, corrections and an explanation in Vietnamese.
  */
 import { usesPhrase } from './wordpractice';
+import { missingArticle } from './articles';
+import { loadCefr } from './cefr';
 
 export type Grader = 'languagetool' | 'claude';
 export interface GradeIssue { excerpt: string; message: string; fix?: string }
@@ -39,10 +41,14 @@ export interface LtMatch {
   rule?: { id?: string; issueType?: string; category?: { id?: string } };
 }
 
-/** Grammar and spelling mistakes cost 2 points, style/typography 0.5; not using the collocation caps the score at 4. */
+/**
+ * Grammar and spelling mistakes cost 2 points, style/typography 0.5 each (at most 1.5 in all);
+ * not using the collocation caps the score at 4.
+ */
 export function scoreFromLt(text: string, phrase: string, matches: LtMatch[]): GradeResult {
   const issues: GradeIssue[] = [];
   let penalty = 0;
+  let minorPenalty = 0;
   let corrected = text;
   // Apply the first suggestion of each match from the end, so earlier offsets stay valid.
   for (const m of [...matches].sort((a, b) => b.offset - a.offset)) {
@@ -52,19 +58,29 @@ export function scoreFromLt(text: string, phrase: string, matches: LtMatch[]): G
   for (const m of matches) {
     const type = (m.rule?.issueType ?? '').toLowerCase();
     const minor = ['style', 'typographical', 'whitespace', 'locale-violation', 'uncategorized'].includes(type);
-    penalty += minor ? 0.5 : 2;
+    if (minor) minorPenalty += 0.5; else penalty += 2;
     issues.push({ excerpt: text.slice(m.offset, m.offset + m.length), message: m.message, fix: m.replacements?.[0]?.value });
   }
   const used = usesPhrase(text, phrase);
-  let score = Math.max(0, 10 - penalty);
+  let score = Math.max(0, 10 - penalty - Math.min(minorPenalty, 1.5));
   if (!used) score = Math.min(score, 4);
   if (text.trim().split(/\s+/).length < 4) score = Math.min(score, 6);
   return { score: Math.round(score * 2) / 2, usesPhrase: used, issues, corrected: matches.length ? corrected : undefined, source: 'languagetool' };
 }
 
-export async function gradeWithLanguageTool(text: string, phrase: string, f: Fetch = fetch): Promise<GradeResult> {
-  // Only text + language: LanguageTool has no Vietnamese, and an unknown motherTongue code ("vi") makes it answer HTTP 400.
-  const body = new URLSearchParams({ text, language: 'en-US' });
+/** Adds our own missing-article check (see articles.ts) to LanguageTool's matches, unless LanguageTool already flagged that spot. */
+export function withLocalChecks(text: string, phrase: string, matches: LtMatch[], table: Record<string, string> | null, examples: string[] = []): LtMatch[] {
+  if (!table) return matches;
+  const m = missingArticle(text, phrase, table, examples);
+  if (!m) return matches;
+  const overlaps = matches.some(x => x.offset < m.offset + m.length && m.offset < x.offset + Math.max(x.length, 1));
+  return overlaps ? matches : [...matches, m];
+}
+
+export async function gradeWithLanguageTool(text: string, phrase: string, f: Fetch = fetch, examples: string[] = []): Promise<GradeResult> {
+  // Only text, language and level: LanguageTool has no Vietnamese, and an unknown motherTongue code ("vi") makes it answer HTTP 400.
+  // level=picky turns on extra rules that the default level leaves off.
+  const body = new URLSearchParams({ text, language: 'en-US', level: 'picky' });
   const r = await f('https://api.languagetool.org/v2/check', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
   if (r.status === 429) throw new Error('LanguageTool đang giới hạn số lần chấm (khoảng 20 lần/phút). Đợi một chút rồi thử lại.');
   if (!r.ok) {
@@ -72,7 +88,8 @@ export async function gradeWithLanguageTool(text: string, phrase: string, f: Fet
     throw new Error(`LanguageTool lỗi HTTP ${r.status}${detail ? `: ${detail}` : ''}`);
   }
   const j = await r.json();
-  return scoreFromLt(text, phrase, j.matches ?? []);
+  const table = await loadCefr().catch(() => null);
+  return scoreFromLt(text, phrase, withLocalChecks(text, phrase, j.matches ?? [], table, examples));
 }
 
 // ---------- Claude ----------
@@ -99,7 +116,8 @@ const SCHEMA = {
 } as const;
 
 const SYSTEM = `You grade one English sentence written by a Vietnamese learner who must use a given collocation.
-Score 0-10 for grammar and natural use of the collocation: 10 = correct and natural; take off about 2 points per grammar mistake,
+Score 0-10 for grammar and natural use of the collocation: 10 = correct and natural; take off about 2 points per grammar mistake
+(a missing or wrong article such as "use flow chart" instead of "use a flow chart" counts as a grammar mistake),
 1 per unnatural word choice; at most 4 if the collocation is missing or used with a wrong meaning.
 List each mistake with the exact wrong excerpt, the fix, and a short explanation in Vietnamese.
 "corrected" is the whole sentence fixed with as few changes as possible (the same sentence if it is already right).
@@ -141,7 +159,35 @@ export async function gradeWithClaude(text: string, phrase: string, meaning: str
   };
 }
 
-export async function gradeSentence(text: string, phrase: string, meaning: string, cfg = loadGrader()): Promise<GradeResult> {
+/** examples: the word's own example sentences, used to tell whether the collocation's noun is countable. */
+export async function gradeSentence(text: string, phrase: string, meaning: string, cfg = loadGrader(), examples: string[] = []): Promise<GradeResult> {
   if (cfg.grader === 'claude' && cfg.claudeKey) return gradeWithClaude(text, phrase, meaning, cfg.claudeKey);
-  return gradeWithLanguageTool(text, phrase);
+  return gradeWithLanguageTool(text, phrase, fetch, examples);
+}
+
+// ---------- showing the corrected sentence ----------
+
+export interface DiffPart { text: string; kind: 'same' | 'added' | 'removed' }
+
+/** Word-by-word difference between the learner's sentence and the corrected one (longest common subsequence). */
+export function diffWords(before: string, after: string): DiffPart[] {
+  const a = before.trim().split(/\s+/).filter(Boolean);
+  const b = after.trim().split(/\s+/).filter(Boolean);
+  const n = a.length, m = b.length;
+  const L: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out: DiffPart[] = [];
+  const push = (text: string, kind: DiffPart['kind']) => {
+    const last = out[out.length - 1];
+    if (last && last.kind === kind) last.text += ' ' + text; else out.push({ text, kind });
+  };
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { push(b[j], 'same'); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) { push(a[i], 'removed'); i++; }
+    else { push(b[j], 'added'); j++; }
+  }
+  while (i < n) push(a[i++], 'removed');
+  while (j < m) push(b[j++], 'added');
+  return out;
 }

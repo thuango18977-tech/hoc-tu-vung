@@ -141,14 +141,15 @@ describe('scoreFromLt', () => {
 });
 
 describe('gradeWithLanguageTool', () => {
-  it('sends only text and language (an unknown motherTongue makes the API answer 400)', async () => {
+  it('sends only text, language and level (an unknown motherTongue makes the API answer 400)', async () => {
     let sent: URLSearchParams | null = null;
     const f = (async (_url: string, init: RequestInit) => {
       sent = init.body as URLSearchParams;
       return new Response(JSON.stringify({ matches: [] }), { status: 200 });
     }) as unknown as typeof fetch;
     const r = await gradeWithLanguageTool('The nineteenth century gave birth to Marxism and Freudianism', 'nineteenth century', f);
-    expect([...sent!.keys()].sort()).toEqual(['language', 'text']);
+    expect([...sent!.keys()].sort()).toEqual(['language', 'level', 'text']);
+    expect(sent!.get('level')).toBe('picky');
     expect(sent!.get('language')).toBe('en-US');
     expect(r.score).toBe(10);
     expect(r.usesPhrase).toBe(true);
