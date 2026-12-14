@@ -5,6 +5,7 @@ import { speak } from '../../lib/speech';
 import { useKeys } from '../../hooks/useKeys';
 import { Kbd, Speak } from '../../components/ui';
 import type { Grade, Word } from '../../lib/types';
+import { warmExamples } from '../../lib/tone';
 
 const GRADES: { g: Grade; label: string }[] = [
   { g: 1, label: 'Quên' }, { g: 2, label: 'Khó' }, { g: 3, label: 'Được' }, { g: 4, label: 'Dễ' },
@@ -14,7 +15,8 @@ export default function ReviewCard({ word, onDone }: { word: Word; onDone: (w: W
   const c = pickCollocation(word);
   const [flipped, setFlipped] = useState(false);
   const [busy, setBusy] = useState(false);
-  const example = word.examples.find(e => e.en.toLowerCase().includes(word.term.toLowerCase())) ?? word.examples[0];
+  const warm = warmExamples(word);
+  const example = warm.find(e => e.en.toLowerCase().includes(word.term.toLowerCase())) ?? warm[0];
 
   const grade = async (g: Grade) => {
     if (busy) return;

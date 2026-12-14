@@ -2,6 +2,7 @@ import type { Word } from './types';
 import { CONTRACTIONS, nearWord, normWord, tokens } from './grammar';
 import { containsPhrase } from './match';
 import { shuffle, type Rng } from './drill';
+import { isNegative } from './tone';
 
 /**
  * Listening (Nghe chép) and Speaking practice, built from the user's own words (no AI):
@@ -26,7 +27,8 @@ const MAX_WORDS = 30;
  * then any example, then the collocation itself, then the bare word.
  */
 export function pickSentence(word: Word, rng: Rng = Math.random): Omit<SentenceItem, 'key'> {
-  const examples = shuffle((word.examples ?? []).filter(e => e.en?.trim() && tokens(e.en).length <= MAX_WORDS), rng);
+  const examples = shuffle((word.examples ?? []).filter(e => e.en?.trim() && tokens(e.en).length <= MAX_WORDS
+    && !isNegative(e.en, e.vi ?? '', word.term)), rng);
   const colls = (word.collocations ?? []).filter(c => c.phrase?.trim());
   const first = colls[0];
   const fallback = { phrase: first?.phrase ?? word.term, phraseMeaning: first?.meaning || word.meaning };

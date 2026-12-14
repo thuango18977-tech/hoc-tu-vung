@@ -4,6 +4,7 @@ import { sides } from '../../lib/drill';
 import { useKeys } from '../../hooks/useKeys';
 import { Kbd, Speak } from '../../components/ui';
 import type { Word } from '../../lib/types';
+import { warmExamples } from '../../lib/tone';
 
 export default function FlashCard({ word, dir, onDone }: { word: Word; dir: 'en' | 'vi'; onDone: (ok: boolean) => void }) {
   const [flipped, setFlipped] = useState(false);
@@ -11,7 +12,7 @@ export default function FlashCard({ word, dir, onDone }: { word: Word; dir: 'en'
   useEffect(() => { if (dir === 'en') speak(word.term); }, [word, dir]);
   const flip = () => { setFlipped(true); if (dir === 'vi') speak(word.term); };
   const c = word.collocations[0];
-  const ex = word.examples[0];
+  const ex = warmExamples(word)[0];
 
   useKeys(e => {
     if (!flipped && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); flip(); }

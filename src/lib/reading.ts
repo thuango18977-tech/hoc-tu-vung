@@ -3,6 +3,7 @@ import { shuffle, type Rng } from './drill';
 import { pickSentence } from './listen';
 import { containsPhrase } from './match';
 import { tokens } from './grammar';
+import { warmExamples } from './tone';
 
 /**
  * Đọc hiểu, built from the user's own words (no AI): a short passage made of the example sentences of
@@ -28,13 +29,13 @@ export const PASSAGE_SIZE = 5;
 
 /** Words that can go in a passage: they have an example sentence (not just a collocation). */
 export function readable(words: Word[]): Word[] {
-  return words.filter(w => (w.examples ?? []).some(e => e.en?.trim() && tokens(e.en).length >= 3));
+  return words.filter(w => warmExamples(w).some(e => e.en?.trim() && tokens(e.en).length >= 3));
 }
 
 /** Picks up to size words that have example sentences and puts one sentence of each in a passage. */
 export function buildPassage(words: Word[], size = PASSAGE_SIZE, rng: Rng = Math.random): Passage {
   const sentences = shuffle(readable(words), rng).slice(0, size).map(word => {
-    const withEx = { ...word, examples: word.examples.filter(e => tokens(e.en).length >= 3) };
+    const withEx = { ...word, examples: warmExamples(word).filter(e => tokens(e.en).length >= 3) };
     const s = pickSentence(withEx, rng);
     let m = containsPhrase(s.text, word.term);
     if (!m.found) m = containsPhrase(s.text, s.phrase);

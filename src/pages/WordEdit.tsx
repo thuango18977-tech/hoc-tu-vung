@@ -15,6 +15,7 @@ import type { CefrLevel, Word } from '../lib/types';
 import { recordWordDeletion } from '../lib/sync';
 import { fillWordExamples, isPhrasalVerb, mergeExamples } from '../lib/examples';
 import { ExampleFor } from '../components/ExampleFor';
+import { isNegativeExample, negativeWords } from '../lib/tone';
 
 const blankWord = (deckId: number): Word => ({
   deckId, term: '', termKey: '', meaning: '', collocations: [], examples: [],
@@ -185,6 +186,10 @@ export default function WordEdit() {
           <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
             <input type="text" placeholder="câu tiếng Anh" value={x.en} onChange={e => set({ examples: w.examples.map((y, j) => j === i ? { ...y, en: e.target.value } : y) })} />
             <input type="text" placeholder="dịch" value={x.vi} onChange={e => set({ examples: w.examples.map((y, j) => j === i ? { ...y, vi: e.target.value } : y) })} />
+            {x.en.trim() && isNegativeExample(x, w.term) && (
+              <span className="pill" style={{ color: '#b7791f', whiteSpace: 'nowrap' }}
+                title={`Câu mang ý tiêu cực (${negativeWords(x.en, x.vi ?? '', w.term).join(', ')}): không dùng khi luyện tập. Nên xoá hoặc thay câu khác.`}>Tiêu cực</span>
+            )}
             <button className="icon-btn" aria-label="Xóa" onClick={() => set({ examples: w.examples.filter((_, j) => j !== i) })}>✕</button>
           </div>
         ))}

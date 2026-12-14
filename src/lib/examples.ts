@@ -10,6 +10,7 @@ import { findSentences } from './corpus';
 import { rankBySense, senseScore } from './sense';
 import { examplesForForm, examplesForPhrase } from './wordpractice';
 import { PHRASAL_VERBS } from '../data/phrasal-verbs';
+import { isNegativeExample } from './tone';
 import type { Example, Word } from './types';
 
 export type ItemKind = 'coll' | 'pv' | 'form';
@@ -53,8 +54,22 @@ export function missingItems(word: Word, includeNotFound = false): ExampleItem[]
   return exampleItems(word).filter(it => !examplesOf(word, it).length && (includeNotFound || !recentlyNotFound(it.phrase)));
 }
 
-/** Examples that have English but no Vietnamese. */
-export const untranslated = (word: Word) => word.examples.filter(e => e.en.trim() && !e.vi?.trim());
+/** Examples that have English but no Vietnamese (negative ones are left out: they are to be removed, not translated). */
+export const untranslated = (word: Word) => word.examples.filter(e => e.en.trim() && !e.vi?.trim() && !isNegativeExample(e, word.term));
+
+/** The word's saved examples that are negative or pessimistic (see tone.ts); its own term does not count against them. */
+export const negativeExamples = (word: Word) => word.examples.filter(e => e.en.trim() && isNegativeExample(e, word.term));
+
+/** Removes the word's negative examples; returns how many were removed. The fill that follows finds warm ones instead. */
+export async function removeNegativeExamples(id: number): Promise<number> {
+  return db.transaction('rw', db.words, async () => {
+    const cur = await db.words.get(id);
+    if (!cur) return 0;
+    const bad = negativeExamples(cur);
+    if (bad.length) await db.words.update(id, { examples: cur.examples.filter(e => !bad.includes(e)) });
+    return bad.length;
+  });
+}
 
 type Fetch = typeof fetch;
 
@@ -134,13 +149,13 @@ export function mergeExamples(local: Example[], stored: Example[]): Example[] {
   return out;
 }
 
-/** How much is missing across words: items without a sentence, sentences without Vietnamese. */
-export function countMissing(words: Word[]): { items: number; translations: number; words: number } {
-  let items = 0, translations = 0, n = 0;
+/** How much is missing across words: items without a sentence, sentences without Vietnamese, negative sentences to replace. */
+export function countMissing(words: Word[]): { items: number; translations: number; negative: number; words: number } {
+  let items = 0, translations = 0, negative = 0, n = 0;
   for (const w of words) {
-    const a = missingItems(w).length, b = untranslated(w).length;
-    items += a; translations += b;
-    if (a || b) n++;
+    const a = missingItems(w).length, b = untranslated(w).length, c = negativeExamples(w).length;
+    items += a; translations += b; negative += c;
+    if (a || b || c) n++;
   }
-  return { items, translations, words: n };
+  return { items, translations, negative, words: n };
 }

@@ -3,6 +3,7 @@ import { PARTICLES, PHRASAL_VERBS } from '../data/phrasal-verbs';
 const PARTICLE_SET = new Set([...PARTICLES, 'to', 'of', 'with', 'for', 'at', 'from']);
 import { inflections, makeQuestion, normWord, tokens, MAX_ORDER_WORDS, MIN_ORDER_WORDS, type FillQ, type OrderQ } from './grammar';
 import { shuffle, type Rng } from './drill';
+import { isNegative } from './tone';
 
 /**
  * Practice for one word (opened by clicking the word):
@@ -97,14 +98,17 @@ export function findForm(toks: string[], form: string): number {
 
 const okLength = (e: Example) => { const n = tokens(e.en).length; return n >= MIN_ORDER_WORDS && n <= 30; };
 
-/** The word's own example sentences that contain the collocation. */
+/** Not a negative or pessimistic sentence (the word and the item being practised do not count against it). */
+const warmEnough = (word: Word, e: Example, item: string) => !isNegative(e.en, e.vi ?? '', `${word.term} ${item}`);
+
+/** The word's own example sentences that contain the collocation (negative ones left out). */
 export function examplesForPhrase(word: Word, phrase: string): Example[] {
-  return (word.examples ?? []).filter(e => e.en?.trim() && okLength(e) && usesPhrase(e.en, phrase));
+  return (word.examples ?? []).filter(e => e.en?.trim() && okLength(e) && usesPhrase(e.en, phrase) && warmEnough(word, e, phrase));
 }
 
-/** The word's own example sentences that contain this word form. */
+/** The word's own example sentences that contain this word form (negative ones left out). */
 export function examplesForForm(word: Word, form: string): Example[] {
-  return (word.examples ?? []).filter(e => e.en?.trim() && okLength(e) && findForm(tokens(e.en), form) >= 0);
+  return (word.examples ?? []).filter(e => e.en?.trim() && okLength(e) && findForm(tokens(e.en), form) >= 0 && warmEnough(word, e, form));
 }
 
 // ---------- parts of speech ----------

@@ -1,5 +1,6 @@
 import { Speak } from '../../components/ui';
 import type { Word } from '../../lib/types';
+import { warmExamples } from '../../lib/tone';
 
 export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?: boolean }) {
   return (
@@ -35,10 +36,10 @@ export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?:
           {word.antonyms?.length ? <div><b className="small">Trái nghĩa:</b> {word.antonyms.join(', ')}</div> : null}
         </div>
       ) : null}
-      {word.examples.length > 0 && (
+      {warmExamples(word).length > 0 && (
         <div>
           <h2>Ví dụ</h2>
-          {word.examples.map((e, i) => (
+          {warmExamples(word).map((e, i) => (
             <div className="ex" key={i}>
               <div>{e.en} <Speak text={e.en} /></div>
               <div className="vi">{e.vi}</div>
