@@ -7,6 +7,7 @@
 import { usesPhrase } from './wordpractice';
 import { missingArticle } from './articles';
 import { collocationPreposition, commonPrepositionMistakes } from './prepositions';
+import { bareNouns, punishMoney, tenseMismatch } from './sentencechecks';
 import { loadCefr } from './cefr';
 
 export type Grader = 'languagetool' | 'claude';
@@ -83,6 +84,9 @@ export function withLocalChecks(text: string, phrase: string, matches: LtMatch[]
     ...commonPrepositionMistakes(text),
     ...[collocationPreposition(text, phrase, examples, table)].filter(m => m !== null),
     ...(table ? [missingArticle(text, phrase, table, examples)].filter(m => m !== null) : []),
+    ...punishMoney(text),
+    ...(table ? tenseMismatch(text, table) : []),
+    ...(table ? bareNouns(text, table, phrase) : []),
   ];
   const out = [...matches];
   for (const m of local) {
@@ -133,7 +137,8 @@ const SCHEMA = {
 const SYSTEM = `You grade one English sentence written by a Vietnamese learner who must use a given collocation.
 Score 0-10 for grammar and natural use of the collocation: 10 = correct and natural; take off about 2 points per grammar mistake
 (a missing or wrong article such as "use flow chart" instead of "use a flow chart", and a wrong, missing or extra preposition
-such as "depend of", "listen music" or "discuss about", each count as a grammar mistake),
+such as "depend of", "listen music" or "discuss about", a tense that does not match the other clause
+("When you violated the law, you can be fined"), and a wrong word for the meaning, each count as a grammar mistake),
 1 per unnatural word choice; at most 4 if the collocation is missing or used with a wrong meaning.
 List each mistake with the exact wrong excerpt, the fix, and a short explanation in Vietnamese.
 "corrected" is the whole sentence fixed with as few changes as possible (the same sentence if it is already right).

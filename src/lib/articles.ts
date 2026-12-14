@@ -49,7 +49,7 @@ const OF_HEADS = new Set('kind kinds type types sort sorts form forms version ve
 const BARE_AFTER_PREP = new Set('school class home work bed hospital church college university prison sea town foot time fact practice'.split(' '));
 const SUBJECT_NEXT = new Set('is was can will would could should must may might has helps shows makes gives needs requires allows lets'.split(' '));
 
-const IRREGULAR: Record<string, string> = {
+export const IRREGULAR: Record<string, string> = {
   made: 'make', took: 'take', taken: 'take', got: 'get', gave: 'give', given: 'give', found: 'find', built: 'build',
   wrote: 'write', written: 'write', drew: 'draw', drawn: 'draw', bought: 'buy', brought: 'bring', chose: 'choose',
   chosen: 'choose', saw: 'see', seen: 'see', had: 'have', did: 'do', done: 'do', kept: 'keep', held: 'hold', ran: 'run',
@@ -140,6 +140,9 @@ function countableIn(t: CefrTable, examples: string[], phrase: string, head: str
   return seen;
 }
 
+/** Marker for checking any noun of the sentence, not the collocation: the message then also offers the plural. */
+export const ANY_NOUN: string[] = [];
+
 export function missingArticle(text: string, phrase: string, t: CefrTable, examples: string[] = []): ArticleMatch | null {
   const want = phrase.trim().toLowerCase().split(/\s+/).map(normWord).filter(Boolean);
   if (!want.length || want.some(w => SLOT.has(w) || /[dpo]/.test(t[w] ?? ''))) return null;
@@ -175,7 +178,8 @@ export function missingArticle(text: string, phrase: string, t: CefrTable, examp
   const article = offset === 0 || /[.!?]\s*$/.test(text.slice(0, offset)) ? art[0].toUpperCase() + art.slice(1) : art;
   const fixed = article !== art ? span[0].toLowerCase() + span.slice(1) : span;
   return {
-    message: `Thiếu mạo từ: "${head}" là danh từ đếm được số ít nên cần ${art === 'an' ? 'an' : 'a'} (hoặc the, this, my…) đứng trước.`,
+    message: `Thiếu mạo từ: "${head}" là danh từ đếm được số ít nên cần ${art === 'an' ? 'an' : 'a'} (hoặc the, this, my…) đứng trước`
+      + (examples === ANY_NOUN ? `, hoặc dùng số nhiều (${head}s).` : '.'),
     offset, length: span.length,
     replacements: [{ value: `${article} ${fixed}` }],
     rule: { id: 'LOCAL_MISSING_ARTICLE', issueType: 'grammar' },
