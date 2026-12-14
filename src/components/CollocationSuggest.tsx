@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FramedPhrase } from './Frame';
+import { FramedPhrase, frameNow } from './Frame';
+import { framedText } from '../lib/frames';
 import { fetchExample, fetchSuggestions, mapLimit, translateVi, type Suggestion } from '../lib/suggest';
 import type { Collocation, Example } from '../lib/types';
 import { senseScore } from '../lib/sense';
@@ -44,7 +45,7 @@ export default function CollocationSuggest({ term, picked, onPick, autoLoad, mea
       // For each phrase: a sentence and a translation, then whether either carries the word's meaning
       // ("bank account" → "tài khoản ngân hàng" fits bank = ngân hàng; "river bank" → "bờ sông" does not).
       await mapLimit(s, 4, async x => {
-        const [example, vi] = await Promise.all([fetchExample(x.phrase), translateVi(x.phrase)]);
+        const [example, vi] = await Promise.all([fetchExample(x.phrase), translateVi(framedText(x.phrase, frameNow(x.phrase)))]);
         return { example, vi } as const;
       }, (r, i) => {
         if (id === run.current) setItems(cur => cur && cur.map((it, j) => j === i ? { ...it, ...r } : it));
@@ -67,7 +68,7 @@ export default function CollocationSuggest({ term, picked, onPick, autoLoad, mea
     const it = items![i];
     setItems(cur => cur && cur.map((x, j) => j === i ? { ...x, picking: true } : x));
     const ex = it.example ?? null;
-    const [meaning, vi] = await Promise.all([it.vi ? Promise.resolve(it.vi) : translateVi(it.phrase), ex && !ex.vi ? translateVi(ex.en) : Promise.resolve(ex?.vi ?? '')]);
+    const [meaning, vi] = await Promise.all([it.vi ? Promise.resolve(it.vi) : translateVi(framedText(it.phrase, frameNow(it.phrase))), ex && !ex.vi ? translateVi(ex.en) : Promise.resolve(ex?.vi ?? '')]);
     onPick({ phrase: it.phrase, meaning }, ex ? { en: ex.en, vi } : null);
     setItems(cur => cur && cur.map((x, j) => j === i ? { ...x, picking: false } : x));
   };
