@@ -12,7 +12,7 @@ import type { ArticleMatch } from './articles';
 import { PHRASAL_VERBS } from '../data/phrasal-verbs';
 
 /** Word + preposition pairs that are right in their own sense, so writing one of them is not a wrong preposition. */
-const VALID = new Set([
+export const VALID_PAIRS = new Set([
   ...PHRASAL_VERBS.filter(v => v.particles.length === 1).map(v => `${v.verb} ${v.particles[0]}`),
   ...`talk to|talk about|talk with|think of|think about|look at|look for|look after|look into|look like|speak to|speak with|speak about
 agree with|agree to|agree on|agree about|apply for|apply to|arrive at|arrive in|wait for|wait on|deal with|care about|care for|hear of
@@ -74,7 +74,7 @@ export function collocationPreposition(text: string, phrase: string, examples: s
       const k = words.findIndex((w, j) => j >= r[0] && j <= r[1] && w === alt && j > 0 && formsOf(before).has(words[j - 1]));
       const kk = k >= 0 ? k : words.findIndex((w, j) => j >= r[0] && j <= r[1] && w === alt);
       if (kk < 0) continue;
-      if (VALID.has(`${before} ${alt}`) || (alt === 'to' && looksLikeVerb(table, words[kk + 1] ?? ''))) continue;
+      if (VALID_PAIRS.has(`${before} ${alt}`) || (alt === 'to' && looksLikeVerb(table, words[kk + 1] ?? ''))) continue;
       const tok = raw[kk];
       const fixed = /^[A-Z]/.test(core(tok)) ? p[0].toUpperCase() + p.slice(1) : p;
       return match(at[kk] + coreStart(tok), core(tok).length, fixed,

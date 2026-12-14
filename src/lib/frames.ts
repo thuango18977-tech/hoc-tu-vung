@@ -12,7 +12,8 @@
  */
 import { ARTICLES, findPhrase, formsOf, SLOT } from './wordpractice';
 import { normWord, tokens } from './grammar';
-import { PREPOSITIONS } from './prepositions';
+import { PREPOSITIONS, VALID_PAIRS } from './prepositions';
+import { commonPreps, usualPrep, type Follower } from './followers';
 
 export interface Frame {
   /** Words before the phrase, e.g. ["to", "a"]. */
@@ -20,7 +21,7 @@ export interface Frame {
   /** Preposition after the phrase, e.g. "on". */
   after: string;
   /** Where it came from: the hand-made list or counted in sentences. */
-  source: 'list' | 'examples';
+  source: 'list' | 'examples' | 'ngrams';
   /** For counted frames: sentences that used the frame / sentences with the phrase. */
   hits?: number;
   total?: number;
@@ -91,6 +92,30 @@ export function listFrame(phrase: string): Frame | null {
     return { before, after: f.after, source: 'list' };
   }
   return null;
+}
+
+/** The word the preposition hangs on: the last word, skipping adverbs ("depend heavily" → "depend"). */
+export function headWord(phrase: string): string {
+  const ws = words(phrase);
+  let k = ws.length - 1;
+  while (k > 0 && /ly$/.test(ws[k]) && !PREPOSITIONS.has(ws[k])) k--;
+  const w = ws[k] ?? '';
+  return PREPOSITIONS.has(ws[ws.length - 1] ?? '') || SLOT.has(w) || ARTICLES.has(w) ? '' : w;
+}
+
+/**
+ * A two-word "word + preposition" collocation whose preposition is rare after that word ("claim in", "claim about"):
+ * probably not a real collocation. Returns the usual preposition to suggest instead, or '' when the pair is fine.
+ */
+export function suspectPair(phrase: string, followers: Follower[] | null): string | null {
+  const ws = words(phrase);
+  if (ws.length !== 2 || !PREPOSITIONS.has(ws[1]) || PREPOSITIONS.has(ws[0])) return null;
+  if (VALID_PAIRS.has(ws.join(' '))) return null;
+  const listed = AFTER[ws[0]];
+  if (listed === ws[1]) return null;
+  if (!followers?.length) return listed ? listed : null;
+  if (commonPreps(followers).has(ws[1])) return null;
+  return listed || usualPrep(followers) || '';
 }
 
 function afterFromList(phrase: string): Frame | null {
@@ -230,8 +255,16 @@ export function completionOf(phrase: string, sentences: string[], table: Record<
 }
 
 /** The frame to show for a collocation, or null when nothing is clear. */
-export function frameOf(phrase: string, sentences: string[], table: Record<string, string> | null = null): Frame | null {
-  const base = baseFrame(phrase, sentences, table);
+export function frameOf(phrase: string, sentences: string[], table: Record<string, string> | null = null, followers: Follower[] | null = null): Frame | null {
+  let base = baseFrame(phrase, sentences, table);
+  // Any other word: the preposition that follows it in Google Books, when one clearly does.
+  if (followers?.length && !base?.after && !(base?.source === 'list' && phraseListed(phrase))) {
+    const head = headWord(phrase);
+    const tag = table?.[head] ?? '';
+    // "to" after a verb or adjective is mostly an infinitive ("decide to", "able to"); keep it for nouns only.
+    const p = head && !isIncomplete(phrase, table) ? usualPrep(followers, !/[vj]/.test(tag) || /n/.test(tag)) : '';
+    if (p) base = { ...(base ?? { before: [] }), after: p, source: base?.source ?? 'ngrams' };
+  }
   const c = completionOf(phrase, sentences, table);
   if (!c) return base;
   return { ...(base ?? { before: [], after: '', source: c.next?.length ? 'list' : 'examples' }), ...c };
@@ -251,6 +284,8 @@ function baseFrame(phrase: string, sentences: string[], table: Record<string, st
   return afterFromList(phrase);
 }
 
+const phraseListed = (phrase: string) => stripArticles(words(phrase)).join(' ') in PHRASES;
+
 /** The whole frame as text: "to a certain degree", "depend on". */
 export function framedText(phrase: string, f: Frame | null): string {
   if (!f) return phrase.trim();
@@ -266,6 +301,24 @@ export function candidates<T extends { low: string; en: string }>(list: T[], phr
   const out: string[] = [];
   for (const x of list) {
     if (forms.some(f => x.low.includes(f))) { out.push(x.en); if (out.length >= max) break; }
+  }
+  return out;
+}
+
+/**
+ * Collocations whose meaning is probably copied rather than their own: the same Vietnamese meaning on two or more
+ * collocations of the word ("lay claim", "claim on", "claim in" all "yêu cầu bồi thường"), or a multi-word
+ * collocation that just repeats the word's meaning.
+ */
+export function doubtfulMeanings(word: { meaning: string; collocations: { phrase: string; meaning: string }[] }): Set<string> {
+  const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+  const count = new Map<string, number>();
+  for (const c of word.collocations) if (c.phrase.trim() && c.meaning.trim()) count.set(norm(c.meaning), (count.get(norm(c.meaning)) ?? 0) + 1);
+  const out = new Set<string>();
+  for (const c of word.collocations) {
+    const m = norm(c.meaning);
+    if (!m) continue;
+    if ((count.get(m) ?? 0) >= 2 || (words(c.phrase).length >= 2 && m === norm(word.meaning))) out.add(c.phrase.trim());
   }
   return out;
 }

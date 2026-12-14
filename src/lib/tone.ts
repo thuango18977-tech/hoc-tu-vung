@@ -38,6 +38,14 @@ const EN_NEGATIVE = [
   'rude(ly|ness)?', 'guilty', 'ashamed', 'suffer(s|ed|ing)?', 'hostages?', 'scams?', 'brib(e|ed|es|ery)',
   'corrupt(ed|ion)?', 'destroy(s|ed|ing)?', 'ruin(s|ed)?', 'scream(s|ed|ing)?', 'drown(s|ed|ing)?', 'chok(e|ed|es|ing)',
   'lost (his|her|my|their|your|our) (job|jobs|life|lives)',
+  // Politics, religion and conflicts between peoples: sensitive, not what a learner wants to repeat.
+  'extremis(m|t|ts)', 'zionis(m|t|ts)', 'mosques?', 'jihad(ists?)?', 'militants?', 'regimes?', 'dictator(s|ship)?', 'nazis?',
+  'occup(ation|ied|ying) (forces|territor(y|ies)|army)', 'annex(ed|ation)', 'invad(e|ed|es|ing)', 'invasion', 'sovereignty',
+  'protest(s|ers|ed|ing)?', 'riots?', 'coup', 'rebels?', 'rebellion', 'separatis(m|t|ts)', 'propaganda', 'communis(m|t|ts)',
+  'fascis(m|t|ts)', 'religio(n|ns|us)', 'islam(ic|ist|ists)?', 'muslims?', 'christians?', 'christianity', 'jews', 'jewish',
+  'judaism', 'hindus?', 'buddhis(m|t|ts)', 'israel(i|is)?', 'palestin(e|ian|ians)', 'western sahara', 'politic(s|al|ian|ians)',
+  'parliament', 'elections?', 'senators?', 'presidential', 'refugees?', 'immigrants?', 'colonial(ism)?', 'empire',
+  'international community', 'not recognized by',
 ];
 const EN_RE = new RegExp(`(?<![a-z'])(${EN_NEGATIVE.join('|')})(?![a-z])`, 'gi');
 
@@ -52,6 +60,8 @@ const VI_NEGATIVE = [
   'say rượu', 'cờ bạc', 'phản bội', 'ly hôn', 'ngu ngốc', 'đồ ngốc', 'xấu xí', 'ghê tởm', 'câm miệng', 'im mồm',
   'tệ nhất', 'kinh khủng', 'tàn ác', 'độc ác', 'ngược đãi', 'nạn nhân', 'nô lệ', 'nghèo đói', 'vô gia cư', 'thất nghiệp',
   'phá sản', 'địa ngục', 'chết tiệt', 'ốm đau', 'bị ốm',
+  'cực đoan', 'chính trị', 'tôn giáo', 'hồi giáo', 'thánh đường', 'do thái', 'chủ quyền', 'xâm lược', 'chiếm đóng', 'biểu tình',
+  'bạo loạn', 'đảo chính', 'phiến quân', 'độc tài', 'phát xít', 'tuyên truyền', 'bầu cử', 'tị nạn', 'cộng đồng quốc tế',
   'phân biệt đối xử', 'phân biệt chủng tộc', 'bắt nạt', 'trừng phạt', 'đe dọa', 'tức giận', 'giận dữ', 'đánh nhau', 'ghen tị', 'xấu hổ', 'hối lộ',
 ];
 const VI_RE = new RegExp(`(?<![\\p{L}])(${VI_NEGATIVE.join('|')})(?![\\p{L}])`, 'giu');

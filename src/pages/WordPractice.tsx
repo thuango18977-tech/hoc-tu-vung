@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { FramedPhrase } from '../components/Frame';
+import { FramedPhrase, SuspectBadge, frameNow } from '../components/Frame';
+import { doubtfulMeanings, framedText } from '../lib/frames';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
@@ -148,8 +149,12 @@ export default function WordPractice() {
   const word = useLiveQuery(() => db.words.get(id).then(w => w ?? null), [id]);
   const pool = useLiveQuery(() => db.words.toArray(), []);
   const { extra, loading } = useExtraSentences(word ?? undefined);
+  const doubt = word ? doubtfulMeanings(word) : new Set<string>();
+  // A doubtful meaning is translated again with its preposition ("lay claim to"), which gives the machine more to go on.
+  const reTr = (phrase: string) => framedText(phrase, frameNow(phrase));
   const needMt = !word ? [] : [
     ...word.collocations.filter(c => c.phrase.trim() && badMeaning(c.meaning)).map(c => c.phrase.trim()),
+    ...[...doubt].map(reTr),
     ...wordFamily(word).slice(1).filter(f => badMeaning(f.meaning)).map(f => f.word.trim()),
     ...word.examples.filter(e => e.en.trim() && !e.vi?.trim()).map(e => e.en.trim()),
     ...Object.values(extra).flat().filter(e => !e.vi?.trim()).map(e => e.en.trim()),
@@ -274,7 +279,8 @@ export default function WordPractice() {
                 const fetched = own.length ? [] : extra[sentenceKey(c.phrase)];
                 return (
                   <div key={c.phrase} className="wp-item">
-                    <div className="wp-item-head"><FramedPhrase className="wp-phrase" phrase={c.phrase} own={own.map(e => e.en)} /><Speak text={c.phrase} /><Meaning stored={c.meaning} mt={mt[c.phrase.trim()]} onUse={m => setCollMeaning(word.id!, c.phrase, m)} /></div>
+                    <div className="wp-item-head"><FramedPhrase className="wp-phrase" phrase={c.phrase} own={own.map(e => e.en)} /><Speak text={c.phrase} /><SuspectBadge phrase={c.phrase} /><Meaning stored={c.meaning} mt={mt[c.phrase.trim()]} onUse={m => setCollMeaning(word.id!, c.phrase, m)}
+                      doubt={doubt.has(c.phrase.trim()) ? mt[reTr(c.phrase)] ?? null : undefined} /></div>
                     <Examples own={own} fetched={fetched} phrase={c.phrase} loading={loading > 0} mt={mt}
                       onSave={ex => saveExample(word.id!, ex)} onSaveVi={(en, vi) => setExampleVi(word.id!, en, vi)} />
                   </div>
@@ -338,7 +344,16 @@ function ExerciseTiles<K extends string>({ labels, hints, counts, icons, onPick,
 }
 
 /** The stored meaning, or (when it is missing or not Vietnamese) a machine translation with a button to keep it. */
-function Meaning({ stored, mt, onUse }: { stored: string; mt?: string; onUse: (m: string) => void }) {
+function Meaning({ stored, mt, onUse, doubt }: { stored: string; mt?: string; onUse: (m: string) => void; doubt?: string | null }) {
+  if (!badMeaning(stored) && doubt !== undefined) {
+    const better = doubt && doubt.trim().toLowerCase() !== stored.trim().toLowerCase() ? doubt : '';
+    return (
+      <span className="wp-item-meaning">
+        {stored} <span className="suspect" title="Nghĩa này giống hệt nghĩa của cụm khác hoặc của chính từ, có thể bị chép nhầm">⚠ nghĩa trùng</span>
+        {better && <span className="tiny"> · gợi ý: {better} <span className="wp-mt">dịch máy</span> <button className="link-btn tiny" onClick={() => onUse(better)}>Dùng nghĩa này</button></span>}
+      </span>
+    );
+  }
   if (!badMeaning(stored)) return <span className="wp-item-meaning">{stored}</span>;
   return (
     <span className="wp-item-meaning">
