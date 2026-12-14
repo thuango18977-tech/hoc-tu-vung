@@ -29,6 +29,14 @@ describe('migrateVocabulary1', () => {
     expect((await db.words.where('folderIds').equals(id!).count())).toBe(2);
   });
 
+  it('does not run again on a device that received the folder through sync', async () => {
+    const v1 = await createFolder(VOCAB1_NAME);
+    const other = await createFolder('Cơ học');
+    await db.words.bulkAdd([word('a', 1, [v1]), word('b', 1, [other])]);
+    expect(await migrateVocabulary1()).toBeNull();
+    expect((await db.words.toArray()).map(w => w.folderIds)).toEqual([[v1], [other]]);
+  });
+
   it('is safe when two runs start at once', async () => {
     await db.words.add(word('a'));
     const [x, y] = await Promise.all([migrateVocabulary1(), migrateVocabulary1()]);

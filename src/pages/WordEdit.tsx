@@ -127,11 +127,11 @@ export default function WordEdit() {
             {(w.deckId === -1 || !w.deckId) && <label style={{ flex: 1 }}>Tên bộ mới<input type="text" value={newDeck} placeholder="Bộ từ của tôi" onChange={e => setNewDeck(e.target.value)} /></label>}
           </div>
         )}
-        <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <div className="row word-meta" style={{ flexWrap: 'nowrap' }}>
           <label style={{ flex: 2 }}>Từ<input type="text" autoFocus={isNew} value={w.term} onChange={e => set({ term: e.target.value })} /></label>
           <label style={{ flex: 1 }}>IPA<input type="text" value={w.ipa ?? ''} onChange={e => set({ ipa: e.target.value })} /></label>
           <label style={{ flex: 1 }}>Từ loại<input type="text" value={w.pos ?? ''} onChange={e => set({ pos: e.target.value })} /></label>
-          <label style={{ flex: 1 }}>Cấp độ CEFR
+          <label style={{ flex: 1.3 }}>Cấp độ CEFR
             <select value={w.levelManual ? (w.level ?? 'none') : 'auto'}
               onChange={e => { const v = e.target.value; set(v === 'auto' ? { levelManual: false, level: autoLv ?? null } : { levelManual: true, level: v === 'none' ? null : v as CefrLevel }); }}>
               <option value="auto">Tự động{autoLv === undefined ? '' : `: ${autoLv ?? 'không rõ'}`}</option>

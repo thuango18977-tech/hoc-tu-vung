@@ -70,12 +70,17 @@ const VOCAB1_DONE = 'migration:vocabulary-1';
 /**
  * One-time move: puts every word that already exists in the Bộ từ decks into a "Vocabulary 1" folder.
  * Words keep their decks; nothing is deleted. Waits until there is at least one word, then never runs again.
+ * Skipped when a "Vocabulary 1" folder already exists (it arrived from another device that already ran the move).
  * Returns the folder id when it ran, null otherwise.
  */
 export async function migrateVocabulary1(now = Date.now()): Promise<number | null> {
   return db.transaction('rw', db.meta, db.folders, db.words, async () => {
     if (await db.meta.get(VOCAB1_DONE)) return null;
     if (!(await db.words.count())) return null;
+    // The folder came from another device through sync or a backup: the move already ran there.
+    // Running it again would also pull words the user had filed elsewhere into Vocabulary 1.
+    const existing = (await db.folders.toArray()).some(f => f.name.toLowerCase() === VOCAB1_NAME.toLowerCase());
+    if (existing) { await db.meta.put({ key: VOCAB1_DONE, value: now }); return null; }
     const [id] = await folderIdsByName([VOCAB1_NAME], now);
     await db.words.toCollection().modify(w => {
       const ids = w.folderIds ?? [];

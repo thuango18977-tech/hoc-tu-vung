@@ -47,7 +47,8 @@ export default function GrammarPractice({ words, title = 'Ngữ pháp' }: { word
       if (!r) return r;
       const [head, ...rest] = r.queue;
       const wrong = new Map(r.wrong);
-      if (!ok) wrong.set(head.key, head);
+      // Key by the original question so a miss on the retry isn't counted as a second wrong question.
+      if (!ok) { const key = head.key.replace(/-again$/, ''); if (!wrong.has(key)) wrong.set(key, { ...head, key }); }
       // A wrong question comes back once at the end of the run.
       const queue = ok || head.key.endsWith('-again') ? rest : [...rest, { ...head, key: head.key + '-again' }];
       return { ...r, queue, done: r.done + (ok || head.key.endsWith('-again') ? 1 : 0), wrong, streak: nextStreak(r.streak, ok), seq: r.seq + 1 };
