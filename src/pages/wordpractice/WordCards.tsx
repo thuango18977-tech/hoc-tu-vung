@@ -3,7 +3,7 @@ import { speak } from '../../lib/speech';
 import { useKeys } from '../../hooks/useKeys';
 import { Kbd, Speak } from '../../components/ui';
 import { Result } from '../grammar/GrammarCards';
-import { gradeSentence, loadGrader, type GradeResult } from '../../lib/grade';
+import { diffWords, gradeSentence, loadGrader, type GradeResult } from '../../lib/grade';
 import { usesPhrase, splitAround, type ChoiceQ, type WriteQ } from '../../lib/wordpractice';
 
 type Done = (ok: boolean) => void;
@@ -68,7 +68,8 @@ export function WriteCard({ q, model, onDone, onAttempt }: { q: WriteQ; model?: 
     if (busy || res || !text.trim()) return;
     setBusy(true); setErr('');
     try {
-      const r = await gradeSentence(text.trim(), q.coll.phrase, q.coll.meaning);
+      const examples = [...(model ? [model] : []), ...(q.word.examples ?? []).map(e => e.en ?? '')].filter(Boolean);
+      const r = await gradeSentence(text.trim(), q.coll.phrase, q.coll.meaning, loadGrader(), examples);
       setRes(r);
       onAttempt?.(text.trim(), r.score >= 7);
     } catch (e) {
@@ -112,7 +113,7 @@ export function WriteCard({ q, model, onDone, onAttempt }: { q: WriteQ; model?: 
         </div>
       ) : (
         <Result ok={ok} auto={false} onNext={() => onDone(ok)}>
-          {res && <GradeView res={res} />}
+          {res && <GradeView res={res} text={text.trim()} />}
           {!res && selfOk === false && <div className="verdict wrong">Đã bỏ qua câu này.</div>}
           {!res && selfOk === true && <div className="verdict correct">Bạn tự chấm: đúng.</div>}
         </Result>
@@ -125,13 +126,13 @@ export function WriteCard({ q, model, onDone, onAttempt }: { q: WriteQ; model?: 
   );
 }
 
-export function GradeView({ res }: { res: GradeResult }) {
+export function GradeView({ res, text }: { res: GradeResult; text?: string }) {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className={`verdict ${verdictOf(res.score)} wp-score`}>
         <span className="wp-score-num">{res.score}<span className="small">/10</span></span>
         <span>
-          {res.score >= 8 ? 'Tốt lắm!' : res.score >= 5 ? 'Khá, còn vài lỗi.' : 'Cần sửa thêm.'}
+          {res.score >= 8 ? (res.issues.length ? 'Gần đúng rồi, sửa thêm chút nữa.' : 'Tốt lắm!') : res.score >= 5 ? 'Khá, còn vài lỗi.' : 'Cần sửa thêm.'}
           {!res.usesPhrase && <> Câu <b>chưa dùng đúng collocation</b>.</>}
         </span>
       </div>
@@ -146,7 +147,19 @@ export function GradeView({ res }: { res: GradeResult }) {
         </ul>
       )}
       {res.issues.length === 0 && <div className="small">Không thấy lỗi ngữ pháp nào.</div>}
-      {res.corrected && <div className="small">Câu đã sửa: <b>{res.corrected}</b> <Speak text={res.corrected} /></div>}
+      {res.corrected && (
+        <div className="wp-corrected">
+          <div className="tiny muted">Câu đã sửa{text ? <> · <span className="wp-add">chữ đỏ</span> là phần thêm hoặc sửa{diffWords(text, res.corrected).some(p => p.kind === 'removed') && <>, <span className="wp-del">gạch ngang</span> là phần bỏ đi</>}</> : null}</div>
+          <div className="wp-corrected-text">
+            {text
+              ? diffWords(text, res.corrected).map((p, k) => (
+                <span key={k}>{k > 0 && ' '}{p.kind === 'same' ? p.text : p.kind === 'added' ? <ins className="wp-add">{p.text}</ins> : <del className="wp-del">{p.text}</del>}</span>
+              ))
+              : <b>{res.corrected}</b>}
+            {' '}<Speak text={res.corrected} />
+          </div>
+        </div>
+      )}
       {res.feedback && <div className="small">{res.feedback}</div>}
       <div className="tiny muted">
         Chấm bởi {res.source === 'claude' ? 'Claude' : <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a>}

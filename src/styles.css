@@ -407,6 +407,10 @@ a.chip { text-decoration: none; display: inline-block; }
 .wp-issues { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
 .wp-bad { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .wp-fix { color: var(--good); font-weight: 650; }
+.wp-corrected { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; background: var(--panel-2); display: flex; flex-direction: column; gap: 4px; }
+.wp-corrected-text { font-size: 18px; line-height: 1.6; }
+.wp-add { color: var(--bad); font-weight: 700; text-decoration: none; }
+.wp-del { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .wp-mt { font-size: 11px; font-weight: 650; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 /* Collocations and phrasal verbs marked in a sentence (after ordering) */
 mark.mk-coll, mark.mk-pv { border-radius: 4px; padding: 0 3px; font-weight: 650; }
