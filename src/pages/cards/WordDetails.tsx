@@ -1,4 +1,5 @@
 import { Speak } from '../../components/ui';
+import { FramedPhrase } from '../../components/Frame';
 import type { Word } from '../../lib/types';
 import { warmExamples } from '../../lib/tone';
 
@@ -17,7 +18,7 @@ export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?:
           <h2>Collocation</h2>
           <ul className="colls">
             {word.collocations.map((c, i) => (
-              <li key={i}><b>{c.phrase}</b> <Speak text={c.phrase} /> <span className="muted">— {c.meaning}</span></li>
+              <li key={i}><FramedPhrase phrase={c.phrase} own={word.examples.map(e => e.en)} /> <Speak text={c.phrase} /> <span className="muted">— {c.meaning}</span></li>
             ))}
           </ul>
         </div>
