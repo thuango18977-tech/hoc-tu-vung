@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FramedPhrase } from '../../components/Frame';
 import { reviewWord } from '../../lib/actions';
 import { pickCollocation } from '../../lib/srs';
 import { speak } from '../../lib/speech';
@@ -41,7 +42,7 @@ export default function ReviewCard({ word, onDone }: { word: Word; onDone: (w: W
         <div><button className="btn primary" onClick={flip}>Lật thẻ <Kbd>Space</Kbd></button></div>
       ) : (
         <>
-          <div className="answer">{c.phrase} <Speak text={c.phrase} /></div>
+          <div className="answer"><FramedPhrase phrase={c.phrase} /> <Speak text={c.phrase} /></div>
           <div className="muted">{word.term} · {word.meaning}</div>
           {example && <div className="ex"><div>{example.en} <Speak text={example.en} /></div><div className="vi">{example.vi}</div></div>}
           <div className="grades">

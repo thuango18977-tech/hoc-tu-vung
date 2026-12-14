@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FramedPhrase } from '../../components/Frame';
 import { compareSentence, situationFor, type CompareResult, type SentenceItem } from '../../lib/listen';
 import { containsPhrase } from '../../lib/match';
 import { saveAttempt } from '../../lib/actions';
@@ -77,7 +78,7 @@ export function DictationCard({ item, onDone }: { item: SentenceItem; onDone: Do
         <Result ok={ok} onNext={() => onDone(ok)} onOverride={res.verdict === 'close' ? () => setOverride(true) : undefined}>
           <div className={`verdict ${override ? 'correct' : res.verdict}`}>{verdictText(res, override)}</div>
           <SentenceDiff res={res} text={item.text} />
-          <div className="small muted">Từ: <b>{item.word.term}</b> · {item.word.meaning}{item.phrase !== item.word.term && <> · cụm: <b>{item.phrase}</b></>}</div>
+          <div className="small muted">Từ: <b>{item.word.term}</b> · {item.word.meaning}{item.phrase !== item.word.term && <> · cụm: <FramedPhrase phrase={item.phrase} /></>}</div>
         </Result>
       )}
     </div>
@@ -201,7 +202,7 @@ function OwnSentenceStep({ item, onDone }: { item: SentenceItem; onDone: Done })
       <div className="muted" style={{ textAlign: 'center' }}>Bước 2/2 · Nói một câu của riêng bạn</div>
       <div className="ls-situation">🎬 {situationFor(item.word)}</div>
       <div className="row" style={{ justifyContent: 'center' }}>
-        <span>Dùng cụm:</span><span className="prompt" style={{ fontSize: 22 }}>{item.phrase}</span><Speak text={item.phrase} />
+        <span>Dùng cụm:</span><span className="prompt" style={{ fontSize: 22 }}><FramedPhrase phrase={item.phrase} /></span><Speak text={item.phrase} />
         <span className="muted">({item.phraseMeaning})</span>
       </div>
       {mic.noMic ? (

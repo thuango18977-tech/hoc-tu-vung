@@ -24,6 +24,12 @@ export interface Frame {
   /** For counted frames: sentences that used the frame / sentences with the phrase. */
   hits?: number;
   total?: number;
+  /**
+   * The phrase cannot stand alone ("under certain", "a high"): the words that usually complete it, most common first
+   * ("circumstances", "conditions"), and what kind of word goes there ("danh từ số nhiều").
+   */
+  next?: string[];
+  slot?: string;
 }
 
 /** Fixed phrases: what goes before (with ~ for the phrase) and after. Keys are the phrase without leading articles. */
@@ -156,8 +162,82 @@ export function countFrame(phrase: string, sentences: string[], table: Record<st
   return { before: bf ? bf[0].split(' ') : [], after: af ? af[0] : '', source: 'examples', hits: Math.max(bf?.[1] ?? 0, af?.[1] ?? 0), total };
 }
 
+/**
+ * Collocations that stop before their noun, and the nouns that usually complete them. Keys are the phrase as saved;
+ * a key also matches a longer phrase that ends with it ("under certain" matches "only under certain").
+ */
+const NEXT: Record<string, string> = {
+  'under certain': 'circumstances conditions', 'under normal': 'conditions circumstances', 'under no': 'circumstances',
+  'under these': 'conditions circumstances', 'under such': 'conditions circumstances', 'under ideal': 'conditions',
+  'under extreme': 'conditions', 'under heavy': 'load', 'under high': 'pressure', 'under great': 'pressure',
+  'in certain': 'cases situations', 'in some': 'cases ways', 'in most': 'cases', 'in many': 'ways cases', 'in all': 'cases',
+  'in rare': 'cases', 'in extreme': 'cases', 'in such': 'cases', 'in this': 'case way', 'in that': 'case',
+  'to a certain': 'degree extent', 'to a great': 'extent degree', 'to a large': 'extent degree', 'to some': 'extent degree',
+  'a certain': 'degree amount', 'a high': 'degree level', 'a low': 'level', 'a wide': 'range variety', 'a great': 'deal number',
+  'a large': 'number amount', 'a small': 'number amount', 'a huge': 'amount number', 'a significant': 'amount number',
+  'a growing': 'number', 'a variety': 'of', 'at high': 'temperatures speed', 'at low': 'temperatures speed',
+  'at room': 'temperature', 'at the same': 'time', 'at a high': 'speed level', 'at a low': 'speed level', 'at full': 'speed',
+  'on a regular': 'basis', 'on a daily': 'basis', 'on a large': 'scale', 'on a small': 'scale', 'in the long': 'run term',
+  'in the short': 'term', 'in the near': 'future', 'in the first': 'place', 'for the first': 'time', 'for a long': 'time',
+  'in good': 'condition shape', 'in bad': 'condition shape', 'with great': 'care accuracy', 'with high': 'accuracy precision',
+  'of high': 'quality', 'of great': 'importance', 'of little': 'importance use', 'by a factor': 'of',
+};
+
+const NOT_HEAD = new Set([...DETS, 'certain', 'such', 'many', 'much', 'more', 'most', 'few', 'several', 'various', 'all', 'both', 'other', 'same']);
+/**
+ * True when the phrase stops before the word it is about: it ends with an article or determiner ("in the"), or it is
+ * only a preposition/article plus adjectives ("under certain", "a high"), with no noun or verb in it.
+ * table: the CEFR part-of-speech table; without it only the article/determiner rule is used.
+ */
+export function isIncomplete(phrase: string, table: Record<string, string> | null = null): boolean {
+  const ws = words(phrase);
+  if (!ws.length) return false;
+  const last = ws[ws.length - 1];
+  if (DETS.has(last) || ['certain', 'such', 'several', 'various', 'no'].includes(last)) return ws.length > 1 || last !== 'no';
+  if (!table) return false;
+  const tag = (w: string) => table[w] ?? '';
+  const adjOnly = (w: string) => /j/.test(tag(w)) && !/[nv]/.test(tag(w));
+  if (!adjOnly(last) && !NOT_HEAD.has(last)) return false;
+  const hasLead = ws.some(w => PREPOSITIONS.has(w) || DETS.has(w));
+  const hasHead = ws.some(w => !NOT_HEAD.has(w) && !PREPOSITIONS.has(w) && /[nv]/.test(tag(w)) && !adjOnly(w));
+  return hasLead && !hasHead;
+}
+
+/** Words that complete an incomplete phrase: the hand list, else the word that most often follows it in the sentences. */
+export function completionOf(phrase: string, sentences: string[], table: Record<string, string> | null = null): Pick<Frame, 'next' | 'slot'> | null {
+  if (!isIncomplete(phrase, table)) return null;
+  const key = words(phrase).join(' ');
+  const listed = Object.keys(NEXT).filter(k => key === k || key.endsWith(' ' + k)).sort((a, b) => b.length - a.length)[0];
+  let next: string[] = listed ? NEXT[listed].split(' ') : [];
+  if (!next.length) {
+    const count = new Map<string, number>();
+    let total = 0;
+    for (const s of sentences) {
+      const raw = tokens(s);
+      const span = findPhrase(raw, phrase);
+      if (!span || /[,;:.!?]$/.test(raw[span[1]])) continue;
+      const w = normWord(raw[span[1] + 1] ?? '');
+      if (!w || DETS.has(w) || PREPOSITIONS.has(w)) continue;
+      total++;
+      count.set(w, (count.get(w) ?? 0) + 1);
+    }
+    next = [...count].sort((a, b) => b[1] - a[1]).filter(([, n]) => n >= 2 && n / total >= 0.25).slice(0, 2).map(([w]) => w);
+  }
+  const plural = next.length > 0 && next.every(w => /[^s]s$/.test(w) && w !== 'basis');
+  const last = words(phrase).at(-1)!;
+  const many = ['certain', 'several', 'various', 'many', 'few', 'these', 'those', 'some', 'most', 'all'].includes(last) && !/^(to|a)\b/.test(key);
+  return { next, slot: plural || (!next.length && many) ? 'danh từ số nhiều' : 'danh từ' };
+}
+
 /** The frame to show for a collocation, or null when nothing is clear. */
 export function frameOf(phrase: string, sentences: string[], table: Record<string, string> | null = null): Frame | null {
+  const base = baseFrame(phrase, sentences, table);
+  const c = completionOf(phrase, sentences, table);
+  if (!c) return base;
+  return { ...(base ?? { before: [], after: '', source: c.next?.length ? 'list' : 'examples' }), ...c };
+}
+
+function baseFrame(phrase: string, sentences: string[], table: Record<string, string> | null): Frame | null {
   const ws = words(phrase);
   if (!ws.length || ws.length > 6) return null;
   const key = stripArticles(ws).join(' ');
@@ -174,7 +254,7 @@ export function frameOf(phrase: string, sentences: string[], table: Record<strin
 /** The whole frame as text: "to a certain degree", "depend on". */
 export function framedText(phrase: string, f: Frame | null): string {
   if (!f) return phrase.trim();
-  return [...f.before, phrase.trim(), f.after].filter(Boolean).join(' ');
+  return [...f.before, phrase.trim(), f.next?.[0] ?? '', f.after].filter(Boolean).join(' ');
 }
 
 /** Quick filter for the corpus: sentences that contain some form of the longest real word of the phrase. */

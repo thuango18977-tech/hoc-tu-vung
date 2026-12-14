@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FramedPhrase } from '../../components/Frame';
 import { speak } from '../../lib/speech';
 import { sides } from '../../lib/drill';
 import { useKeys } from '../../hooks/useKeys';
@@ -33,7 +34,7 @@ export default function FlashCard({ word, dir, onDone }: { word: Word; dir: 'en'
         <>
           <div className="answer">{answer} {dir === 'vi' && <Speak text={word.term} />}</div>
           {dir === 'vi' && <div className="muted">{[word.ipa, word.pos].filter(Boolean).join(' · ')}</div>}
-          {c && <div><b>{c.phrase}</b> <Speak text={c.phrase} /> <span className="muted">— {c.meaning}</span></div>}
+          {c && <div><FramedPhrase phrase={c.phrase} /> <Speak text={c.phrase} /> <span className="muted">— {c.meaning}</span></div>}
           {ex && <div className="ex"><div>{ex.en} <Speak text={ex.en} /></div><div className="vi">{ex.vi}</div></div>}
           <div className="grades" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <button className="btn bad" onClick={() => onDone(false)}><Kbd>1</Kbd>Chưa nhớ</button>

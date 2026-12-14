@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FramedPhrase } from '../components/Frame';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
@@ -65,7 +66,7 @@ export default function FillCollocations() {
           </div>
         ) : null}
         {w.collocations.length > 0 && (
-          <div className="small">Đã chọn: {w.collocations.map(c => <span key={c.phrase}><b>{c.phrase}</b>{c.meaning && <span className="muted"> ({c.meaning})</span>}; </span>)}</div>
+          <div className="small">Đã chọn: {w.collocations.map(c => <span key={c.phrase}><FramedPhrase phrase={c.phrase} />{c.meaning && <span className="muted"> ({c.meaning})</span>}; </span>)}</div>
         )}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           {pos > 0 && <button className="btn" onClick={() => setPos(pos - 1)}>← Từ trước</button>}
