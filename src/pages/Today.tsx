@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { db, getSettings } from '../lib/db';
@@ -6,6 +7,10 @@ import { loadMistakes } from '../lib/leech';
 import { activeDays, computeStreak, dayKey } from '../lib/day';
 import { useKeys } from '../hooks/useKeys';
 import { Kbd, STATE_LABEL } from '../components/ui';
+import { loadTodayPicks } from '../lib/todaypicks';
+import { shuffle } from '../lib/drill';
+import DrillRunner from './drill/DrillRunner';
+import TodayPicks, { type PickPractice } from './today/TodayPicks';
 import type { WordState } from '../lib/types';
 
 const STATES: WordState[] = ['mastered', 'practicing', 'remembering', 'new'];
@@ -13,20 +18,25 @@ const STATES: WordState[] = ['mastered', 'practicing', 'remembering', 'new'];
 export default function Today() {
   const nav = useNavigate();
   const data = useLiveQuery(async () => {
-    const [session, days, words, settings, mistakes] = await Promise.all([loadSession(), db.studyDays.toArray(), db.words.toArray(), getSettings(), loadMistakes()]);
+    const [session, days, words, settings, mistakes, folders, picks] = await Promise.all([loadSession(), db.studyDays.toArray(), db.words.toArray(), getSettings(), loadMistakes(), db.folders.orderBy('name').toArray(), loadTodayPicks()]);
     const today = dayKey(Date.now());
     const counts = Object.fromEntries(STATES.map(s => [s, words.filter(w => w.state === s).length])) as Record<WordState, number>;
     return {
-      session, counts, total: words.length, mistakes: mistakes.length,
+      session, counts, total: words.length, mistakes: mistakes.length, words, folders, picks,
       streak: computeStreak(activeDays(days), today),
       minutes: Math.floor((days.find(d => d.day === today)?.seconds ?? 0) / 60),
       backupDue: words.length > 0 && (!settings.lastBackupAt || Date.now() - settings.lastBackupAt > 7 * 86400_000),
       neverBackedUp: !settings.lastBackupAt,
     };
   });
+  const [practice, setPractice] = useState<PickPractice | null>(null);
   const todo = data ? data.session.reviews.length + data.session.practice.length + data.session.fresh.length : 0;
-  useKeys(e => { if (e.key === 'Enter' && todo > 0) nav('/session'); });
+  useKeys(e => { if (e.key === 'Enter' && todo > 0 && !practice) nav('/session'); });
   if (!data) return null;
+  if (practice) {
+    const pickedWords = () => { const ids = new Set(data.picks); return shuffle(data.words.filter(w => ids.has(w.id!))); };
+    return <DrillRunner mode={practice.mode} dir={practice.dir} all={data.words} pick={pickedWords} onExit={() => setPractice(null)} exitLabel="Về Hôm nay" />;
+  }
   const h = Math.floor(data.minutes / 60), m = data.minutes % 60;
 
   return (
@@ -61,6 +71,7 @@ export default function Today() {
           </div>
         </div>
       )}
+      {data.total > 0 && <TodayPicks words={data.words} folders={data.folders} picks={data.picks} onStart={setPractice} />}
       {data.mistakes > 0 && (
         <Link to="/mistakes" className="panel row spread mistakes-link">
           <span>❗ <b>{data.mistakes}</b> từ bạn hay sai</span><span className="btn small-btn">Ôn từ hay sai →</span>
