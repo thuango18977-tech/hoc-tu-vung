@@ -73,7 +73,8 @@ export function WriteCard({ q, model, onDone, onAttempt }: { q: WriteQ; model?: 
       setRes(r);
       onAttempt?.(text.trim(), r.score >= 7);
     } catch (e) {
-      setErr((e as Error).message || 'Không chấm được.');
+      // fetch() fails with a TypeError ("Failed to fetch") when offline or the grader is unreachable.
+      setErr(e instanceof TypeError ? 'Không kết nối được máy chấm. Kiểm tra mạng rồi bấm Thử lại.' : (e as Error).message || 'Không chấm được.');
     } finally { setBusy(false); }
   };
   const ok = res ? res.score >= 7 : !!selfOk;

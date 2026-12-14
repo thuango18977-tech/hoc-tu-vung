@@ -17,8 +17,7 @@
         { "word": "tolerate", "pos": "verb", "meaning": "chịu đựng, cho phép" },
         { "word": "tolerant", "pos": "adj", "meaning": "chịu được" }
       ],
-      "synonyms": ["allowance", "margin"],
-      "antonyms": ["intolerance"]
+      "synonyms": ["allowance", "margin"]
     },
     {
       "term": "stress", "meaning": "ứng suất", "ipa": "/stres/", "pos": "noun",

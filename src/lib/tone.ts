@@ -32,6 +32,12 @@ const EN_NEGATIVE = [
   'nobody (likes|loves|cares)', 'no one (likes|loves|cares)', 'no hope', 'give up on life', 'life is (hard|short|unfair|meaningless|pointless)',
   'worst', 'awful', 'horrible', 'terrible', 'evil', 'cruel(ty)?', 'abus(e|ed|ive)', 'victims?', 'slaves?', 'slavery',
   'poverty', 'homeless', 'unemployed', 'fired', 'bankrupt', 'starving', 'sick', 'ill', 'fever', 'vomit(ed|ing)?',
+  'discriminat(e|ed|es|ing|ion)', 'racis(m|t|ts)', 'prejudice[sd]?', 'insult(s|ed|ing)?', 'bull(y|ied|ies|ying)',
+  'punish(es|ed|ing|ment)?', 'threat(s|en|ens|ened|ening)?', 'fight(s|ing)?', 'fought', 'angry', 'anger',
+  'attack(s|ed|ing)?', 'punch(ed|es)?', 'slap(s|ped)?', 'hit (him|her|me|you|them)', 'hurt(s|ing)?', 'jealous',
+  'rude(ly|ness)?', 'guilty', 'ashamed', 'suffer(s|ed|ing)?', 'hostages?', 'scams?', 'brib(e|ed|es|ery)',
+  'corrupt(ed|ion)?', 'destroy(s|ed|ing)?', 'ruin(s|ed)?', 'scream(s|ed|ing)?', 'drown(s|ed|ing)?', 'chok(e|ed|es|ing)',
+  'lost (his|her|my|their|your|our) (job|jobs|life|lives)',
 ];
 const EN_RE = new RegExp(`(?<![a-z'])(${EN_NEGATIVE.join('|')})(?![a-z])`, 'gi');
 
@@ -46,6 +52,7 @@ const VI_NEGATIVE = [
   'say rượu', 'cờ bạc', 'phản bội', 'ly hôn', 'ngu ngốc', 'đồ ngốc', 'xấu xí', 'ghê tởm', 'câm miệng', 'im mồm',
   'tệ nhất', 'kinh khủng', 'tàn ác', 'độc ác', 'ngược đãi', 'nạn nhân', 'nô lệ', 'nghèo đói', 'vô gia cư', 'thất nghiệp',
   'phá sản', 'địa ngục', 'chết tiệt', 'ốm đau', 'bị ốm',
+  'phân biệt đối xử', 'phân biệt chủng tộc', 'bắt nạt', 'trừng phạt', 'đe dọa', 'tức giận', 'giận dữ', 'đánh nhau', 'ghen tị', 'xấu hổ', 'hối lộ',
 ];
 const VI_RE = new RegExp(`(?<![\\p{L}])(${VI_NEGATIVE.join('|')})(?![\\p{L}])`, 'giu');
 

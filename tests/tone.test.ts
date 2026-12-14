@@ -19,6 +19,10 @@ describe('tone', () => {
     expect(isNegative('I hate Mondays.')).toBe(true);
     expect(isNegative('She felt sad and lonely.')).toBe(true);
     expect(isNegative('She almost drowned.', 'Cô ấy suýt chết đuối.')).toBe(true);
+    // Found while using the app: a Tatoeba line shown for "tolerate".
+    expect(isNegative('Discrimination on grounds of race will not be tolerated.', 'Sự phân biệt đối xử vì lí do chủng tộc sẽ không được dung thứ.', 'tolerate')).toBe(true);
+    for (const s of ['Tom is being bullied by Mary.', 'Mary really is angry at me.', 'I punched Tom.', 'The police officer accepted a bribe.'])
+      expect(isNegative(s), s).toBe(true);
   });
 
   it('keeps ordinary and cheerful sentences', () => {
