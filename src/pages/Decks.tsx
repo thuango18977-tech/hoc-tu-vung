@@ -10,6 +10,7 @@ import { LEVELS } from '../lib/cefr';
 import { ExampleBackfill } from '../components/ExampleBackfill';
 import { openIssues } from './SenseCheck';
 import type { CefrLevel, Word, WordState } from '../lib/types';
+import { warmExamples } from '../lib/tone';
 
 const STATES: WordState[] = ['new', 'remembering', 'practicing', 'mastered'];
 
@@ -139,7 +140,7 @@ const SpeakerIcon = () => (
 function WordCard({ w, picked, deck, onPick, onOpen }: { w: Word; picked: boolean; deck?: string; onPick: () => void; onOpen: () => void }) {
   const ipa = w.ipa?.trim();
   const sub = [w.pos?.trim(), ipa && (ipa.startsWith('/') || ipa.startsWith('[') ? ipa : `/${ipa}/`), w.synonyms?.slice(0, 3).join('; ')].filter(Boolean).join(' - ');
-  const example = w.examples[0]?.en;
+  const example = warmExamples(w)[0]?.en;
   const stop = (e: SyntheticEvent) => e.stopPropagation();
   return (
     <div className={`word-card${picked ? ' picked' : ''}`} role="button" tabIndex={0} onClick={onOpen}

@@ -5,6 +5,7 @@
  */
 import type { Example } from './types';
 import { ARTICLES, formsOf, SLOT, usesPhrase } from './wordpractice';
+import { isNegative, positivity } from './tone';
 
 export interface CorpusPair { id: number; en: string; vi: string; low: string }
 
@@ -42,7 +43,8 @@ export function loadCorpus(): Promise<CorpusPair[]> {
 /**
  * Sentences that use the phrase the way the practice pages count it: each word may be inflected ("make a decision"
  * matches "made a decision"), articles may change, placeholders (sth, one's) stand for a few words. Sentences with
- * the exact phrase come first, then medium-length ones (about 9 words). Each has a human Vietnamese translation.
+ * the exact phrase come first, then warm ones, then medium-length ones (about 9 words). Negative or pessimistic
+ * sentences are left out (see tone.ts). Each has a human Vietnamese translation.
  */
 export function searchCorpus(list: CorpusPair[], phrase: string, max = 8, maxWords = 20): Example[] {
   const p = norm(phrase);
@@ -52,14 +54,14 @@ export function searchCorpus(list: CorpusPair[], phrase: string, max = 8, maxWor
   if (!words.length) return [];
   const key = [...words].sort((x, y) => y.length - x.length)[0];
   const forms = [...formsOf(key)];
-  const hits: { p: CorpusPair; n: number; exact: boolean }[] = [];
+  const hits: { p: CorpusPair; n: number; exact: boolean; warm: number }[] = [];
   for (const x of list) {
     if (!forms.some(f => x.low.includes(f))) continue;
     const n = x.en.split(/\s+/).length;
-    if (n > maxWords || !usesPhrase(x.en, p)) continue;
-    hits.push({ p: x, n, exact: x.low.includes(p) });
+    if (n > maxWords || !usesPhrase(x.en, p) || isNegative(x.en, x.vi, p)) continue;
+    hits.push({ p: x, n, exact: x.low.includes(p), warm: Math.min(2, positivity(x.en)) });
   }
-  hits.sort((a, b) => Number(b.exact) - Number(a.exact) || Math.abs(a.n - 9) - Math.abs(b.n - 9) || a.p.id - b.p.id);
+  hits.sort((a, b) => Number(b.exact) - Number(a.exact) || b.warm - a.warm || Math.abs(a.n - 9) - Math.abs(b.n - 9) || a.p.id - b.p.id);
   return hits.slice(0, max).map(h => ({ en: h.p.en, vi: h.p.vi }));
 }
 

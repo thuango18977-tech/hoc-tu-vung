@@ -7,6 +7,7 @@ import { isRecognitionSupported, listenOnce, SpeechError } from '../../lib/speec
 import { useKeys } from '../../hooks/useKeys';
 import { Highlight, Kbd, Speak } from '../../components/ui';
 import type { Attempt, Word } from '../../lib/types';
+import { warmExamples } from '../../lib/tone';
 
 export type Mode = 'write' | 'speak';
 
@@ -101,10 +102,10 @@ export default function PracticeCard({ word, onDone }: { word: Word; onDone: () 
                 : 'Không thấy cụm cần dùng (hoặc bạn dùng dạng bất quy tắc). Tự kiểm tra lại nhé.'}
             </div>
           </div>
-          {word.examples.length > 0 && (
+          {warmExamples(word).length > 0 && (
             <div>
               <div className="small muted">Câu mẫu</div>
-              {word.examples.map((e, i) => <div className="ex" key={i}><div>{e.en} <Speak text={e.en} /></div><div className="vi">{e.vi}</div></div>)}
+              {warmExamples(word).map((e, i) => <div className="ex" key={i}><div>{e.en} <Speak text={e.en} /></div><div className="vi">{e.vi}</div></div>)}
             </div>
           )}
           {word.collocations.length > 1 && (

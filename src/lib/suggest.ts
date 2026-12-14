@@ -6,6 +6,7 @@
  */
 import { cachedFetch } from './httpcache';
 import { findSentences, humanVi } from './corpus';
+import { isNegative, positivity } from './tone';
 import type { Collocation, Example, Word } from './types';
 
 export interface DatamuseWord { word: string; score?: number; tags?: string[] }
@@ -53,14 +54,14 @@ export function buildSuggestions(term: string, before: DatamuseWord[], after: Da
 
 export interface TatoebaSentence { text: string; translations?: { text: string; lang: string }[] | { text: string; lang: string }[][] }
 
-/** Picks the best example: prefers one with a Vietnamese translation, then a medium-length sentence. */
+/** Picks the best example: never a negative one; prefers one with a Vietnamese translation, then a warm, medium-length sentence. */
 export function pickExample(phrase: string, sentences: TatoebaSentence[]): Example | null {
   const p = phrase.toLowerCase();
-  const ok = sentences.filter(s => s.text.toLowerCase().includes(p));
-  if (!ok.length) return null;
   const vi = (s: TatoebaSentence) => (s.translations ?? []).flat().find(x => x.lang === 'vie')?.text ?? '';
+  const ok = sentences.filter(s => s.text.toLowerCase().includes(p) && !isNegative(s.text, vi(s), phrase));
+  if (!ok.length) return null;
   const words = (s: TatoebaSentence) => s.text.split(/\s+/).length;
-  const rank = (s: TatoebaSentence) => (vi(s) ? 0 : 100) + Math.abs(words(s) - 9);
+  const rank = (s: TatoebaSentence) => (vi(s) ? 0 : 100) - 3 * Math.min(2, positivity(s.text)) + Math.abs(words(s) - 9);
   const best = [...ok].sort((a, b) => rank(a) - rank(b))[0];
   return { en: best.text, vi: vi(best) };
 }
@@ -100,7 +101,7 @@ export async function fetchExample(phrase: string, f: Fetch = cachedFetch): Prom
   } catch { return null; }
 }
 
-/** Sentences from the Tatoeba API that contain `word` as a whole word, those with a Vietnamese translation first. */
+/** Sentences from the Tatoeba API that contain `word` as a whole word (none negative), those with a Vietnamese translation first. */
 export async function fetchSentencesOnline(word: string, f: Fetch = cachedFetch, max = 8): Promise<Example[]> {
   const w = word.trim();
   if (!w) return [];
@@ -109,7 +110,7 @@ export async function fetchSentencesOnline(word: string, f: Fetch = cachedFetch,
   const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`\\b${esc}\\b`, 'i');
   const vi = (s: TatoebaSentence) => (s.translations ?? []).flat().find(x => x.lang === 'vie')?.text ?? '';
-  const list: TatoebaSentence[] = (j.data ?? []).filter((s: TatoebaSentence) => re.test(s.text) && s.text.split(/\s+/).length <= 20);
+  const list: TatoebaSentence[] = (j.data ?? []).filter((s: TatoebaSentence) => re.test(s.text) && s.text.split(/\s+/).length <= 20 && !isNegative(s.text, vi(s), w));
   return list.map(s => ({ en: s.text, vi: vi(s) })).sort((a, b) => Number(!a.vi) - Number(!b.vi)).slice(0, max);
 }
 

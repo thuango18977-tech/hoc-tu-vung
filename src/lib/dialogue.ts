@@ -1,5 +1,6 @@
 import type { Word } from './types';
 import { shuffle, type Rng } from './drill';
+import { isNegative } from './tone';
 import { compareSentence, pickSentence } from './listen';
 import { containsPhrase } from './match';
 
@@ -59,9 +60,12 @@ export interface Dialogue { scenario: Scenario; turns: Turn[] }
 
 export const DIALOGUE_SIZE = 4;
 
+/** The word's example sentences that can be said in a dialogue: translated and not negative. */
+const sayable = (w: Word) => (w.examples ?? []).filter(e => e.en?.trim() && e.vi?.trim() && !isNegative(e.en, e.vi, w.term));
+
 /** Words that can make a turn: an example sentence with a Vietnamese translation. */
 export function speakable(words: Word[]): Word[] {
-  return words.filter(w => (w.examples ?? []).some(e => e.en?.trim() && e.vi?.trim()));
+  return words.filter(w => sayable(w).length > 0);
 }
 
 export function buildDialogue(words: Word[], size = DIALOGUE_SIZE, rng: Rng = Math.random, scenarioId?: string): Dialogue {
@@ -69,7 +73,7 @@ export function buildDialogue(words: Word[], size = DIALOGUE_SIZE, rng: Rng = Ma
   const picked = shuffle(speakable(words), rng).slice(0, size);
   const turns: Turn[] = [{ who: 'partner', line: scenario.opener }];
   picked.forEach((w, i) => {
-    const s = pickSentence({ ...w, examples: w.examples.filter(e => e.en?.trim() && e.vi?.trim()) }, rng);
+    const s = pickSentence({ ...w, examples: sayable(w) }, rng);
     turns.push({ who: 'you', word: w, target: s.text, vi: s.vi, phrase: s.phrase, phraseMeaning: s.phraseMeaning });
     turns.push({ who: 'partner', line: i === picked.length - 1 ? scenario.closing : scenario.follow[i % scenario.follow.length] });
   });

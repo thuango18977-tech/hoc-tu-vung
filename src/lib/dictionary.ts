@@ -9,6 +9,7 @@ import { cachedFetch } from './httpcache';
 import type { Example } from './types';
 import { fetchSentencesOnline } from './suggest';
 import { findSentences } from './corpus';
+import { positiveOnly } from './tone';
 
 type Fetch = typeof fetch;
 
@@ -296,7 +297,8 @@ export async function lookup(term: string, f: Fetch = cachedFetch, onPartial?: (
     for (const x of viP.examples) add(x);
     for (const en of free.examples) add({ en: en.charAt(0).toUpperCase() + en.slice(1), vi: '' });
     for (const x of tat) if (!x.vi) add(x);
-    return { prons, senses, examples: examples.slice(0, 12) };
+    // Negative or pessimistic sentences (dictionaries' own included) are not offered.
+    return { prons, senses, examples: positiveOnly(examples, t).slice(0, 12) };
   };
   const dictsFailed = [fd, vi, en].every(r => r.status === 'rejected');
   if (onPartial && !(dictsFailed && !local.length)) onPartial(build([]));

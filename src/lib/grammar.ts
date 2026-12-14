@@ -1,5 +1,6 @@
 import type { Example, Word } from './types';
 import { shuffle, type Rng } from './drill';
+import { isNegative } from './tone';
 
 /**
  * Grammar practice built from the example sentences of the user's own words (no AI):
@@ -148,9 +149,10 @@ function splitPunct(tok: string): [string, string, string] {
 export const MIN_ORDER_WORDS = 3;
 export const MAX_ORDER_WORDS = 14;
 
-/** The example sentences a question can be made from: English present, not too long. */
+/** The example sentences a question can be made from: English present, not too long, not negative. */
 export function usableExamples(word: Word): Example[] {
-  return (word.examples ?? []).filter(e => e.en?.trim() && tokens(e.en).length >= MIN_ORDER_WORDS && tokens(e.en).length <= 30);
+  return (word.examples ?? []).filter(e => e.en?.trim() && tokens(e.en).length >= MIN_ORDER_WORDS && tokens(e.en).length <= 30
+    && !isNegative(e.en, e.vi ?? '', word.term));
 }
 
 /** Question kinds possible for one example sentence. */
