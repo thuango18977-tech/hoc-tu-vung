@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { annotate, findPhrasalVerbs } from '../src/lib/wordpractice';
-import { buildPhrasal, fetchPhrasal, verbsOf } from '../src/lib/phrasal';
+import { buildPhrasal, phrasalOf, verbsOf } from '../src/lib/phrasal';
 import { tokens } from '../src/lib/grammar';
 import { PHRASAL_VERBS } from '../src/data/phrasal-verbs';
 
@@ -39,14 +39,23 @@ describe('phrasal suggestions', () => {
     expect(verbsOf('tolerance', [{ word: 'tolerate', pos: 'verb', meaning: '' }, { word: 'tolerant', pos: 'adj', meaning: '' }])).toEqual(['tolerance', 'tolerate']);
     expect(verbsOf('inner circle', [])).toEqual([]);
   });
-  it('built-in list first, then frequent verb + particle pairs from Datamuse', () => {
-    const r = buildPhrasal(['carry'], { carry: [{ word: 'out', score: 9000 }, { word: 'the', score: 8000 }, { word: 'over', score: 900 }, { word: 'away', score: 50 }] });
+  it('suggests only phrasal verbs from the checked list', () => {
+    const r = buildPhrasal(['carry']);
     expect(r.map(x => x.phrase)).toEqual(['carry on', 'carry out', 'carry over']);
     expect(r[0].meaning).toBe('tiếp tục');
-    expect(r[2]).toEqual({ phrase: 'carry over', meaning: '', known: false });
+    expect(r.every(x => x.meaning)).toBe(true);
   });
-  it('fetchPhrasal survives a network error', async () => {
-    const f = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
-    expect((await fetchPhrasal('give', [], f)).map(x => x.phrase)).toContain('give up');
+  it('no suggestions for words without phrasal verbs (adjective + preposition is not one)', () => {
+    expect(phrasalOf('certain')).toEqual([]);
+    expect(phrasalOf('tolerance', [{ word: 'tolerant', pos: 'adj', meaning: '' }])).toEqual([]);
+    expect(phrasalOf('inner circle')).toEqual([]);
+  });
+  it('finds phrasal verbs of the word and of its verb forms', () => {
+    expect(phrasalOf('give').map(x => x.phrase)).toContain('give up');
+    expect(phrasalOf('to look').map(x => x.phrase)).toContain('look forward to');
+    expect(phrasalOf('pick-up', [{ word: 'pick', pos: 'verb', meaning: '' }]).map(x => x.phrase)).toContain('pick up');
+  });
+  it('the list has no duplicate entries', () => {
+    expect(new Set(PHRASAL_VERBS.map(p => p.phrase)).size).toBe(PHRASAL_VERBS.length);
   });
 });
