@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FramedPhrase } from './Frame';
 import { fetchExample, fetchSuggestions, mapLimit, translateVi, type Suggestion } from '../lib/suggest';
 import type { Collocation, Example } from '../lib/types';
 import { senseScore } from '../lib/sense';
@@ -95,7 +96,7 @@ export default function CollocationSuggest({ term, picked, onPick, autoLoad, mea
             return (
               <li key={it.phrase} className={done ? 'done' : ''}>
                 <div className="suggest-main">
-                  <div><b>{it.phrase}</b> <Speak text={it.phrase} /></div>
+                  <div><FramedPhrase phrase={it.phrase} /> <Speak text={it.phrase} /></div>
                   {it.example === undefined && <div className="muted small">đang tìm câu ví dụ…</div>}
                   {it.example === null && <div className="muted small">chưa có câu ví dụ</div>}
                   {it.vi && <div className="small">{it.vi}{off(it) && <span className="sense-off"> · có thể là nghĩa khác của “{term.trim()}”</span>}</div>}

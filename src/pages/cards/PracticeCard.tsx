@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FramedPhrase } from '../../components/Frame';
 import { db } from '../../lib/db';
 import { saveAttempt } from '../../lib/actions';
 import { containsPhrase } from '../../lib/match';
@@ -72,7 +73,7 @@ export default function PracticeCard({ word, onDone }: { word: Word; onDone: () 
   return (
     <div className="panel stack">
       <div className="muted">{mode === 'write' ? 'Viết một câu của bạn có dùng:' : 'Nói một câu của bạn có dùng:'}</div>
-      <div className="row"><span className="prompt">{target.phrase}</span><Speak text={target.phrase} /><span className="muted">({target.meaning || word.meaning})</span></div>
+      <div className="row"><span className="prompt"><FramedPhrase phrase={target.phrase} own={word.examples.map(e => e.en)} /></span><Speak text={target.phrase} /><span className="muted">({target.meaning || word.meaning})</span></div>
       {notice && <div className="warn small">{notice}</div>}
 
       {!submitted && mode === 'write' && (

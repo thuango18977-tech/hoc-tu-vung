@@ -3,6 +3,7 @@ import { speak } from '../../lib/speech';
 import { useKeys } from '../../hooks/useKeys';
 import { Kbd, Speak } from '../../components/ui';
 import { Result } from '../grammar/GrammarCards';
+import { FramedPhrase, useFrame } from '../../components/Frame';
 import { diffWords, gradeSentence, loadGrader, type GradeResult } from '../../lib/grade';
 import { usesPhrase, splitAround, type ChoiceQ, type WriteQ } from '../../lib/wordpractice';
 
@@ -10,9 +11,24 @@ type Done = (ok: boolean) => void;
 
 /** An example sentence with the collocation (or word form) in bold. */
 export function Marked({ text, phrase }: { text: string; phrase: string }) {
+  const f = useFrame(phrase);
   const parts = splitAround(text, phrase);
   if (!parts) return <>{text}</>;
-  return <>{parts[0]}<b className="wp-mark">{parts[1]}</b>{parts[2]}</>;
+  let [pre, mid, post] = parts;
+  // The usual preposition around the phrase ("to a certain degree") in its own colour, when this sentence has it.
+  let preMark = '', postMark = '';
+  const b = f?.before[0];
+  if (b) {
+    const m = new RegExp(`(^|\\s)(${b}(?:\\s+(?:a|an|the|some|this|that|my|your|his|her|its|our|their))?)(\\s+)$`, 'i').exec(pre);
+    if (m) { preMark = m[2]; pre = pre.slice(0, m.index + m[1].length); }
+  }
+  const a = f?.after;
+  let gap = '';
+  if (a) {
+    const m = new RegExp(`^(\\s+)(${a})\\b`, 'i').exec(post);
+    if (m) { gap = m[1]; postMark = m[2]; post = post.slice(m[0].length); }
+  }
+  return <>{pre}{preMark && <><b className="wp-mark-prep">{preMark}</b> </>}<b className="wp-mark">{mid}</b>{postMark && <>{gap}<b className="wp-mark-prep">{postMark}</b></>}{post}</>;
 }
 
 /** 4-choice question (meaning of a collocation, or part of speech of a word form). Keys 1–4 pick. */
@@ -84,7 +100,7 @@ export function WriteCard({ q, model, onDone, onAttempt }: { q: WriteQ; model?: 
   return (
     <div className="panel card stack">
       <div className="muted" style={{ textAlign: 'center' }}>Viết 1 câu tiếng Anh có dùng collocation:</div>
-      <div className="prompt" style={{ textAlign: 'center' }}>{q.coll.phrase} <Speak text={q.coll.phrase} /></div>
+      <div className="prompt" style={{ textAlign: 'center' }}><FramedPhrase phrase={q.coll.phrase} /> <Speak text={q.coll.phrase} /></div>
       <div className="small muted" style={{ textAlign: 'center' }}>{q.coll.meaning}</div>
       <textarea ref={input} rows={3} value={text} readOnly={finished || busy} lang="en" placeholder="Câu của bạn, rồi nhấn Enter để chấm"
         onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); check(); } }} />

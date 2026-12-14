@@ -1,0 +1,191 @@
+/**
+ * The preposition a collocation usually comes with, so it can be shown and used whole:
+ * "certain degree" → "to a certain degree", "certain way" → "in a certain way", "depend" → "depend on".
+ *
+ * Three sources, in this order:
+ * 1. A short hand-made list of fixed phrases ("to a certain degree", "in the long run").
+ * 2. Counting, in example sentences (the word's own + the bundled Tatoeba corpus), the preposition right before the
+ *    phrase (an article may sit between: "to a") and right after it. Shown only when one preposition is clearly the
+ *    usual one: at least 3 sentences and at least half of them.
+ * 3. A hand-made list of words tied to their preposition ("interested in", "proportional to"), used when the
+ *    sentences say nothing clear.
+ */
+import { ARTICLES, findPhrase, formsOf, SLOT } from './wordpractice';
+import { normWord, tokens } from './grammar';
+import { PREPOSITIONS } from './prepositions';
+
+export interface Frame {
+  /** Words before the phrase, e.g. ["to", "a"]. */
+  before: string[];
+  /** Preposition after the phrase, e.g. "on". */
+  after: string;
+  /** Where it came from: the hand-made list or counted in sentences. */
+  source: 'list' | 'examples';
+  /** For counted frames: sentences that used the frame / sentences with the phrase. */
+  hits?: number;
+  total?: number;
+}
+
+/** Fixed phrases: what goes before (with ~ for the phrase) and after. Keys are the phrase without leading articles. */
+const PHRASES: Record<string, string> = {
+  'certain degree': 'to a ~', 'some degree': 'to ~', 'great degree': 'to a ~', 'large degree': 'to a ~', 'lesser degree': 'to a ~',
+  'certain extent': 'to a ~', 'some extent': 'to ~', 'great extent': 'to a ~', 'large extent': 'to a ~', 'lesser extent': 'to a ~',
+  'what extent': 'to ~', 'such an extent': 'to ~', 'certain way': 'in a ~', 'different way': 'in a ~', 'similar way': 'in a ~',
+  'same way': 'in the ~', 'long run': 'in the ~', 'short term': 'in the ~', 'long term': 'in the ~', 'meantime': 'in the ~',
+  'first place': 'in the ~', 'end': '', 'other hand': 'on the ~', 'one hand': 'on ~', 'whole': 'on the ~', 'average': 'on ~',
+  'purpose': '', 'time being': 'for the ~', 'most part': 'for the ~', 'large scale': 'on a ~', 'small scale': 'on a ~',
+  'global scale': 'on a ~', 'regular basis': 'on a ~', 'daily basis': 'on a ~', 'case-by-case basis': 'on a ~',
+  'great deal': 'a ~ of', 'wide range': 'a ~ of', 'wide variety': 'a ~ of', 'high degree': 'a ~ of', 'large number': 'a ~ of',
+  'large amount': 'a ~ of', 'vast majority': 'the ~ of', 'point of view': 'from ~', 'my point of view': 'from ~',
+  'addition': 'in ~ to', 'contrast': 'in ~ to', 'spite': 'in ~ of', 'terms': 'in ~ of', 'respect': 'with ~ to', 'regard': 'with ~ to',
+  'accordance': 'in ~ with', 'charge': 'in ~ of', 'favor': 'in ~ of', 'favour': 'in ~ of', 'advance': 'in ~',
+  'take advantage': '~ of', 'pay attention': '~ to', 'take care': '~ of', 'take part': '~ in', 'make use': '~ of',
+  'look forward': '~ to', 'get rid': '~ of', 'make sense': '~ of', 'keep track': '~ of', 'take into account': '',
+};
+
+/** Words tied to the preposition that follows them. Used when example sentences give no clear answer. */
+const AFTER: Record<string, string> = Object.fromEntries(`
+depend on|dependent on|independent of|rely on|reliant on|interested in|interest in|responsible for|responsibility for|afraid of
+proud of|aware of|capable of|fond of|keen on|focus on|concentrate on|insist on|consist of|belong to|listen to|participate in
+succeed in|refer to|reply to|respond to|react to|apologize for|apologise for|contribute to|contribution to|result in|cope with
+comply with|familiar with|satisfied with|similar to|different from|good at|famous for|full of|tired of|emphasis on|impact on
+influence on|access to|approach to|solution to|attitude towards|demand for|need for|reason for|respect for|lack of|knowledge of
+exposure to|exposed to|resistant to|resistance to|sensitive to|prone to|vulnerable to|accustomed to|committed to|devoted to
+related to|relevant to|according to|prior to|due to|equivalent to|proportional to|proportionate to|perpendicular to|parallel to
+tangent to|relative to|subject to|susceptible to|superior to|inferior to|increase in|decrease in|reduction in|rise in|drop in
+benefit from|suffer from|derive from|differ from|distinguish from|protect from|prevent from|recover from|arise from|consist in
+believe in|invest in|specialize in|specialise in|involved in|engaged in|located in|rich in|abundant in|attached to|connected to
+adapt to|adjust to|object to|amount to|lead to|addicted to|allergic to|essential for|suitable for|eligible for
+qualified for|search for|wait for|account for|compensate for|prepare for|deal with|associated with|compatible with|consistent with
+equipped with|filled with|identical to|opposed to|composed of|made of|ashamed of|conscious of|typical of|short of|in charge of
+congratulate on|comment on|role in|based on|dependence on|reliance on|effect on`.trim().split(/[|\n]/).map(x => x.trim().split(' ')).map(([w, p]) => [w, p]));
+
+const DETS = new Set([...ARTICLES, 'some', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'any', 'no', 'every', 'each']);
+
+const parse = (f: string): { before: string[]; after: string } | null => {
+  if (!f) return null;
+  const [b, a = ''] = f.split('~').map(s => s.trim());
+  return { before: b ? b.split(' ') : [], after: a };
+};
+
+const words = (phrase: string) => phrase.trim().toLowerCase().replace(/[()]/g, '').split(/\s+/).filter(Boolean);
+const stripArticles = (ws: string[]) => { let i = 0; while (i < ws.length - 1 && ARTICLES.has(ws[i])) i++; return ws.slice(i); };
+
+/** Hand-made frame for this phrase, if the list has one. */
+export function listFrame(phrase: string): Frame | null {
+  const ws = stripArticles(words(phrase));
+  if (!ws.length) return null;
+  const key = ws.join(' ');
+  if (key in PHRASES) {
+    const f = parse(PHRASES[key]);
+    if (!f) return null;
+    // "a certain degree" already has its article: "to" + "a certain degree".
+    const own = ws.length < words(phrase).length;
+    const before = own && f.before.length && DETS.has(f.before[f.before.length - 1]) ? f.before.slice(0, -1) : f.before;
+    return { before, after: f.after, source: 'list' };
+  }
+  return null;
+}
+
+function afterFromList(phrase: string): Frame | null {
+  const ws = words(phrase);
+  // An adverb after the word keeps its preposition: "depend heavily" → "depend heavily on".
+  let k = ws.length - 1;
+  while (k > 0 && /ly$/.test(ws[k]) && !PREPOSITIONS.has(ws[k])) k--;
+  const last = ws[k];
+  if (!last || PREPOSITIONS.has(ws[ws.length - 1]) || SLOT.has(last)) return null;
+  // The last word itself or its base form ("depends" → "depend").
+  for (const [w, p] of Object.entries(AFTER)) {
+    if (w === last || (formsOf(w).has(last) && last.startsWith(w.slice(0, -1)))) return { before: [], after: p, source: 'list' };
+  }
+  return null;
+}
+
+/** A tag string from the CEFR table, like "v3" or "j4n2"; verbs only when it has a v and neither noun nor adjective. */
+const verbOnly = (t: Record<string, string> | null, w: string) => !!t && /v/.test(t[w] ?? '') && !/[nj]/.test(t[w] ?? '');
+
+/**
+ * Counts which preposition comes before / after the phrase in these sentences.
+ * table: the CEFR part-of-speech table (optional), so that "to" before a verb is read as an infinitive, not a preposition.
+ */
+export function countFrame(phrase: string, sentences: string[], table: Record<string, string> | null = null): Frame | null {
+  const ws = words(phrase);
+  if (!ws.length) return null;
+  const first = stripArticles(ws)[0];
+  const last = ws[ws.length - 1];
+  // A phrase that starts with a verb ("make a decision"): what stands before it is the rest of the sentence.
+  const skipBefore = PREPOSITIONS.has(first) || verbOnly(table, first) || (!table && ws.length === 1);
+  const skipAfter = PREPOSITIONS.has(last) || SLOT.has(last);
+  const before = new Map<string, number>();
+  const after = new Map<string, number>();
+  let total = 0;
+  for (const s of sentences) {
+    const raw = tokens(s);
+    const span = findPhrase(raw, phrase);
+    if (!span) continue;
+    total++;
+    const w = raw.map(normWord);
+    const [a, b] = span;
+    if (!skipBefore && a > 0 && !/[,;:.!?]$/.test(raw[a - 1])) {
+      let j = a - 1;
+      const det = DETS.has(w[j]) && !ARTICLES.has(ws[0]) ? w[j--] : '';
+      if (j >= 0 && PREPOSITIONS.has(w[j])) {
+        const key = [w[j], det].filter(Boolean).join(' ');
+        before.set(key, (before.get(key) ?? 0) + 1);
+      }
+    }
+    if (!skipAfter && b + 1 < w.length && !/[,;:.!?)"]$/.test(raw[b])) {
+      const p = w[b + 1];
+      if (PREPOSITIONS.has(p) && !(p === 'to' && verbOnly(table, w[b + 2] ?? ''))) after.set(p, (after.get(p) ?? 0) + 1);
+    }
+  }
+  if (total < 3) return null;
+  const best = (m: Map<string, number>, merge: boolean): [string, number] | null => {
+    // "to a" and "to the" both count for "to"; the article is kept only when one of them is clearly usual.
+    const byPrep = new Map<string, number>();
+    for (const [k, n] of m) { const p = k.split(' ')[0]; byPrep.set(p, (byPrep.get(p) ?? 0) + n); }
+    const top = [...byPrep].sort((x, y) => y[1] - x[1])[0];
+    if (!top || top[1] < 3 || top[1] / total < 0.5) return null;
+    if (!merge) return top;
+    const det = [...m].filter(([k]) => k.split(' ')[0] === top[0]).sort((x, y) => y[1] - x[1])[0];
+    return [det[1] / top[1] >= 0.7 ? det[0] : top[0], top[1]];
+  };
+  const bf = best(before, true);
+  const af = best(after, false);
+  if (!bf && !af) return null;
+  return { before: bf ? bf[0].split(' ') : [], after: af ? af[0] : '', source: 'examples', hits: Math.max(bf?.[1] ?? 0, af?.[1] ?? 0), total };
+}
+
+/** The frame to show for a collocation, or null when nothing is clear. */
+export function frameOf(phrase: string, sentences: string[], table: Record<string, string> | null = null): Frame | null {
+  const ws = words(phrase);
+  if (!ws.length || ws.length > 6) return null;
+  const key = stripArticles(ws).join(' ');
+  if (key in PHRASES) return listFrame(phrase);
+  const counted = countFrame(phrase, sentences, table);
+  if (counted) {
+    // The word list fills in the side the sentences said nothing about.
+    if (!counted.after) { const l = afterFromList(phrase); if (l) return { ...counted, after: l.after }; }
+    return counted;
+  }
+  return afterFromList(phrase);
+}
+
+/** The whole frame as text: "to a certain degree", "depend on". */
+export function framedText(phrase: string, f: Frame | null): string {
+  if (!f) return phrase.trim();
+  return [...f.before, phrase.trim(), f.after].filter(Boolean).join(' ');
+}
+
+/** Quick filter for the corpus: sentences that contain some form of the longest real word of the phrase. */
+export function candidates<T extends { low: string; en: string }>(list: T[], phrase: string, max = 400): string[] {
+  const ws = words(phrase).filter(w => !ARTICLES.has(w) && !SLOT.has(w));
+  if (!ws.length) return [];
+  const key = [...ws].sort((x, y) => y.length - x.length)[0];
+  const forms = [...formsOf(key)];
+  const out: string[] = [];
+  for (const x of list) {
+    if (forms.some(f => x.low.includes(f))) { out.push(x.en); if (out.length >= max) break; }
+  }
+  return out;
+}

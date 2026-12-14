@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { FramedPhrase } from '../components/Frame';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
@@ -273,7 +274,7 @@ export default function WordPractice() {
                 const fetched = own.length ? [] : extra[sentenceKey(c.phrase)];
                 return (
                   <div key={c.phrase} className="wp-item">
-                    <div className="wp-item-head"><b className="wp-phrase">{c.phrase}</b><Speak text={c.phrase} /><Meaning stored={c.meaning} mt={mt[c.phrase.trim()]} onUse={m => setCollMeaning(word.id!, c.phrase, m)} /></div>
+                    <div className="wp-item-head"><FramedPhrase className="wp-phrase" phrase={c.phrase} own={own.map(e => e.en)} /><Speak text={c.phrase} /><Meaning stored={c.meaning} mt={mt[c.phrase.trim()]} onUse={m => setCollMeaning(word.id!, c.phrase, m)} /></div>
                     <Examples own={own} fetched={fetched} phrase={c.phrase} loading={loading > 0} mt={mt}
                       onSave={ex => saveExample(word.id!, ex)} onSaveVi={(en, vi) => setExampleVi(word.id!, en, vi)} />
                   </div>

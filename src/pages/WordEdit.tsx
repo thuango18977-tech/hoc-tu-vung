@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FrameHint } from '../components/Frame';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
@@ -177,6 +178,7 @@ export default function WordEdit() {
             <input type="text" placeholder="nghĩa" value={c.meaning} onChange={e => set({ collocations: w.collocations.map((x, j) => j === i ? { ...x, meaning: e.target.value } : x) })} />
             <button className="icon-btn" aria-label="Xóa" onClick={() => set({ collocations: w.collocations.filter((_, j) => j !== i) })}>✕</button>
           </div>
+          <FrameHint phrase={c.phrase} own={w.examples.map(e => e.en)} />
           <ExampleFor word={w} phrase={c.phrase} kind={isPhrasalVerb(c.phrase) ? 'pv' : 'coll'} busy={filling} />
         </div>))}
         <div><button className="btn" onClick={() => set({ collocations: [...w.collocations, { phrase: '', meaning: '' }] })}>+ Thêm collocation</button></div>
