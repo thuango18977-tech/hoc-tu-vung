@@ -6,6 +6,7 @@
  */
 import { usesPhrase } from './wordpractice';
 import { missingArticle } from './articles';
+import { collocationPreposition, commonPrepositionMistakes } from './prepositions';
 import { loadCefr } from './cefr';
 
 export type Grader = 'languagetool' | 'claude';
@@ -61,20 +62,34 @@ export function scoreFromLt(text: string, phrase: string, matches: LtMatch[]): G
     if (minor) minorPenalty += 0.5; else penalty += 2;
     issues.push({ excerpt: text.slice(m.offset, m.offset + m.length), message: m.message, fix: m.replacements?.[0]?.value });
   }
-  const used = usesPhrase(text, phrase);
+  // A collocation with only a wrong or missing preposition counts as used, with that mistake taken off.
+  const used = usesPhrase(text, phrase) || matches.some(m => PREP_IN_PHRASE.has(m.rule?.id ?? ''))
+    || (corrected !== text && usesPhrase(corrected, phrase));
   let score = Math.max(0, 10 - penalty - Math.min(minorPenalty, 1.5));
   if (!used) score = Math.min(score, 4);
   if (text.trim().split(/\s+/).length < 4) score = Math.min(score, 6);
   return { score: Math.round(score * 2) / 2, usesPhrase: used, issues, corrected: matches.length ? corrected : undefined, source: 'languagetool' };
 }
 
-/** Adds our own missing-article check (see articles.ts) to LanguageTool's matches, unless LanguageTool already flagged that spot. */
+/** Rule ids of our own checks that mean the collocation is there, only with a wrong or missing preposition. */
+export const PREP_IN_PHRASE = new Set(['LOCAL_WRONG_PREPOSITION', 'LOCAL_MISSING_PREPOSITION']);
+
+/**
+ * Adds our own checks to LanguageTool's matches: missing article (articles.ts) and prepositions (prepositions.ts),
+ * leaving out any that touch a spot already flagged.
+ */
 export function withLocalChecks(text: string, phrase: string, matches: LtMatch[], table: Record<string, string> | null, examples: string[] = []): LtMatch[] {
-  if (!table) return matches;
-  const m = missingArticle(text, phrase, table, examples);
-  if (!m) return matches;
-  const overlaps = matches.some(x => x.offset < m.offset + m.length && m.offset < x.offset + Math.max(x.length, 1));
-  return overlaps ? matches : [...matches, m];
+  const local: LtMatch[] = [
+    ...commonPrepositionMistakes(text),
+    ...[collocationPreposition(text, phrase, examples, table)].filter(m => m !== null),
+    ...(table ? [missingArticle(text, phrase, table, examples)].filter(m => m !== null) : []),
+  ];
+  const out = [...matches];
+  for (const m of local) {
+    const overlaps = out.some(x => x.offset < m.offset + Math.max(m.length, 1) && m.offset < x.offset + Math.max(x.length, 1));
+    if (!overlaps) out.push(m);
+  }
+  return out;
 }
 
 export async function gradeWithLanguageTool(text: string, phrase: string, f: Fetch = fetch, examples: string[] = []): Promise<GradeResult> {
@@ -117,7 +132,8 @@ const SCHEMA = {
 
 const SYSTEM = `You grade one English sentence written by a Vietnamese learner who must use a given collocation.
 Score 0-10 for grammar and natural use of the collocation: 10 = correct and natural; take off about 2 points per grammar mistake
-(a missing or wrong article such as "use flow chart" instead of "use a flow chart" counts as a grammar mistake),
+(a missing or wrong article such as "use flow chart" instead of "use a flow chart", and a wrong, missing or extra preposition
+such as "depend of", "listen music" or "discuss about", each count as a grammar mistake),
 1 per unnatural word choice; at most 4 if the collocation is missing or used with a wrong meaning.
 List each mistake with the exact wrong excerpt, the fix, and a short explanation in Vietnamese.
 "corrected" is the whole sentence fixed with as few changes as possible (the same sentence if it is already right).
