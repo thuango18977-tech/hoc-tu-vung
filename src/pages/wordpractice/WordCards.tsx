@@ -22,13 +22,19 @@ export function Marked({ text, phrase }: { text: string; phrase: string }) {
     const m = new RegExp(`(^|\\s)(${b}(?:\\s+(?:a|an|the|some|this|that|my|your|his|her|its|our|their))?)(\\s+)$`, 'i').exec(pre);
     if (m) { preMark = m[2]; pre = pre.slice(0, m.index + m[1].length); }
   }
+  // The word that completes an incomplete phrase ("under certain circumstances").
+  let nextMark = '', nextGap = '';
+  if (f?.next?.length) {
+    const m = new RegExp(`^(\\s+)(${f.next.join('|')})\\b`, 'i').exec(post);
+    if (m) { nextGap = m[1]; nextMark = m[2]; post = post.slice(m[0].length); }
+  }
   const a = f?.after;
   let gap = '';
   if (a) {
     const m = new RegExp(`^(\\s+)(${a})\\b`, 'i').exec(post);
     if (m) { gap = m[1]; postMark = m[2]; post = post.slice(m[0].length); }
   }
-  return <>{pre}{preMark && <><b className="wp-mark-prep">{preMark}</b> </>}<b className="wp-mark">{mid}</b>{postMark && <>{gap}<b className="wp-mark-prep">{postMark}</b></>}{post}</>;
+  return <>{pre}{preMark && <><b className="wp-mark-prep">{preMark}</b> </>}<b className="wp-mark">{mid}</b>{nextMark && <>{nextGap}<b className="wp-mark-next">{nextMark}</b></>}{postMark && <>{gap}<b className="wp-mark-prep">{postMark}</b></>}{post}</>;
 }
 
 /** 4-choice question (meaning of a collocation, or part of speech of a word form). Keys 1–4 pick. */
@@ -44,7 +50,7 @@ export function ChoiceCard({ q, onDone }: { q: ChoiceQ; onDone: Done }) {
   return (
     <div className="panel card stack">
       <div className="muted" style={{ textAlign: 'center' }}>{q.kind === 'meaning' ? 'Collocation này nghĩa là gì?' : 'Từ này thuộc từ loại gì?'}</div>
-      <div className="prompt" style={{ textAlign: 'center' }}>{q.prompt} <Speak text={q.speakText} /></div>
+      <div className="prompt" style={{ textAlign: 'center' }}>{q.kind === 'meaning' ? <FramedPhrase phrase={q.prompt} /> : q.prompt} <Speak text={q.speakText} /></div>
       {q.example && (picked !== null || q.kind === 'pos') && (
         <div className="small muted" style={{ textAlign: 'center' }}><Marked text={q.example.en} phrase={q.prompt} /></div>
       )}

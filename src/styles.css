@@ -9,7 +9,7 @@
   --text: #0f172a; --muted: #5a6478; --line: #e1e7f2; --line-strong: #c9d3e6;
   --accent: #2563eb; --accent-fill: #2563eb; --accent-fill-hover: #1d4ed8; --on-accent: #fff;
   --accent-soft: #e8f0fe; --accent-line: #bcd0fb;
-  --prep: #c2410c; --prep-soft: #fff1e6;
+  --prep: #c2410c; --prep-soft: #fff1e6; --next: #047857; --next-soft: #e1f5ec;
   --good: #15803d; --good-soft: #e3f5ea; --bad: #c62828; --bad-soft: #fdecec;
   --mark: #fff1a8; --warn-bg: #fff7e0; --warn-line: #f2d27a; --warn-text: #6b4e00;
   --orange: #d9480f; --orange-soft: #fff4e6; --star: #f5b301;
@@ -28,7 +28,7 @@
   --text: #e7edf8; --muted: #9aa8c2; --line: #213252; --line-strong: #2f4670;
   --accent: #7aa8ff; --accent-fill: #2f6fe8; --accent-fill-hover: #3d7cf5; --on-accent: #fff;
   --accent-soft: #172c52; --accent-line: #2d4f8f;
-  --prep: #fdba74; --prep-soft: #3a2414;
+  --prep: #fdba74; --prep-soft: #3a2414; --next: #6ee7b7; --next-soft: #0f3328;
   --good: #4ade80; --good-soft: #10301f; --bad: #ff8a80; --bad-soft: #3a1c22;
   --mark: #5a4b12; --warn-bg: #2c2410; --warn-line: #6b5414; --warn-text: #f5d98a;
   --orange: #ffa45c; --orange-soft: #3b2416; --star: #ffc93c;
@@ -466,3 +466,7 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .wp-mark-prep { color: var(--prep); background: var(--prep-soft); border-radius: 4px; padding: 0 3px; font-weight: 650; }
 .frame-hint { color: var(--muted); margin-top: 2px; }
 .frame-hint b { color: var(--text); }
+.frame-next { color: var(--next); font-weight: 650; }
+.frame-alt { color: var(--muted); font-weight: 500; font-size: .8em; }
+.frame-slot { color: var(--next); font-weight: 500; font-size: .8em; border: 1px dashed var(--next); border-radius: 6px; padding: 0 6px; }
+.wp-mark-next { color: var(--next); background: var(--next-soft); border-radius: 4px; padding: 0 3px; font-weight: 650; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FramedPhrase } from './Frame';
 import { fetchExample, mapLimit, translateVi } from '../lib/suggest';
 import { phrasalOf, verbsOf, type PhrasalSuggestion } from '../lib/phrasal';
 import type { Collocation, Example, WordForm } from '../lib/types';
@@ -54,7 +55,7 @@ export default function PhrasalSuggest({ term, forms, picked, onPick }: {
             return (
               <li key={it.phrase} className={done ? 'done' : ''}>
                 <div className="suggest-main">
-                  <div><b>{it.phrase}</b> <Speak text={it.phrase} />{it.meaning && <span className="muted small"> · {it.meaning}</span>}</div>
+                  <div><FramedPhrase phrase={it.phrase} /> <Speak text={it.phrase} />{it.meaning && <span className="muted small"> · {it.meaning}</span>}</div>
                   {it.example === undefined && <div className="muted small">đang tìm câu ví dụ…</div>}
                   {it.example && <div className="small">{it.example.en}{it.example.vi && <span className="muted"> · {it.example.vi}</span>}</div>}
                 </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FramedPhrase } from '../../components/Frame';
 import { buildDialogue, gradeReply, SCENARIOS, speakable, type Dialogue, type ReplyGrade, type UserTurn } from '../../lib/dialogue';
 import { markMissed, saveAttempt } from '../../lib/actions';
 import { speak } from '../../lib/speech';
@@ -154,7 +155,7 @@ function YourTurn({ turn, onReply }: { turn: UserTurn; onReply: (text: string, g
   return (
     <div className="dl-turn stack">
       <div><span className="muted small">Lượt bạn · ý cần nói:</span> <b>{turn.vi}</b></div>
-      <div className="small">Dùng cụm: <b>{turn.phrase}</b> <span className="muted">({turn.phraseMeaning})</span> <Speak text={turn.phrase} />
+      <div className="small">Dùng cụm: <FramedPhrase phrase={turn.phrase} /> <span className="muted">({turn.phraseMeaning})</span> <Speak text={turn.phrase} />
         {' · '}{hint ? <span className="muted">Gợi ý: {turn.target.split(/\s+/).slice(0, 3).join(' ')}…</span>
           : <a href="#" onClick={e => { e.preventDefault(); setHint(true); }}>Gợi ý</a>}
       </div>

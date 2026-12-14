@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FramedPhrase } from '../../components/Frame';
 import { checkFill, checkOrder, gradeTranslation, type FillQ, type GrammarQuestion, type OrderQ, type TranslateQ, type TranslateResult } from '../../lib/grammar';
 import { speak } from '../../lib/speech';
 import { annotate, type Found, type MarkKind } from '../../lib/wordpractice';
@@ -182,7 +183,7 @@ export function MarkedSentence({ tokens: toks, found }: { tokens: string[]; foun
         {found.map(f => (
           <li key={f.kind + f.phrase}>
             <span className={`mk-tag mk-${f.kind}`}>{f.kind === 'pv' ? 'Phrasal verb' : 'Collocation'}</span>
-            <b>{f.phrase}</b>{f.meaning && <span className="muted"> · {f.meaning}</span>}
+            {f.kind === 'pv' ? <b>{f.phrase}</b> : <FramedPhrase phrase={f.phrase} />}{f.meaning && <span className="muted"> · {f.meaning}</span>}
           </li>
         ))}
       </ul>

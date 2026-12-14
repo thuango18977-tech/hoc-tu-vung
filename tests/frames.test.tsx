@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { countFrame, frameOf, framedText, listFrame } from '../src/lib/frames';
+import { countFrame, frameOf, framedText, isIncomplete, listFrame } from '../src/lib/frames';
 import { Marked } from '../src/pages/wordpractice/WordCards';
 
 describe('collocation frames', () => {
@@ -45,5 +45,37 @@ describe('collocation frames', () => {
     expect(container.querySelector('.wp-mark-prep')?.textContent).toBe('to a');
     expect(container.querySelector('.wp-mark')?.textContent).toBe('certain degree');
     expect(container.textContent).toBe('I understand you to a certain degree.');
+  });
+});
+
+describe('incomplete collocations', () => {
+  const t = { under: 'p1', certain: 'j2', high: 'j1r2', the: 'd1', a: 'd1', in: 'p1', highly: 'r3', accurate: 'j3', degree: 'n1', strong: 'j1', wind: 'n1', heavy: 'j1', rain: 'n1', bright: 'j2' };
+  it('spots phrases that stop before their noun', () => {
+    expect(isIncomplete('under certain', t)).toBe(true);
+    expect(isIncomplete('a high', t)).toBe(true);
+    expect(isIncomplete('in the', t)).toBe(true);
+    expect(isIncomplete('highly accurate', t)).toBe(false);
+    expect(isIncomplete('high degree', t)).toBe(false);
+    expect(isIncomplete('depend on', t)).toBe(false);
+  });
+  it('completes them from the list', () => {
+    const f = frameOf('under certain', [], t);
+    expect(f?.next).toEqual(['circumstances', 'conditions']);
+    expect(f?.slot).toBe('danh từ số nhiều');
+    expect(framedText('under certain', f)).toBe('under certain circumstances');
+  });
+  it('completes them from sentences', () => {
+    const s = ['It rained in bright sunshine.', 'We sat in bright sunshine.', 'Kids played in bright sunshine today.', 'in bright colours'];
+    const f = frameOf('in bright', s, t);
+    expect(f?.next?.[0]).toBe('sunshine');
+  });
+  it('gives the kind of word when nothing is clear', () => {
+    const f = frameOf('in the', ['in the morning', 'in the park', 'in the sky'], t);
+    expect(f?.next).toEqual([]);
+    expect(f?.slot).toBe('danh từ');
+  });
+  it('shows the completion in the prompt and colours it in sentences', () => {
+    const { container } = render(<Marked text="Under certain circumstances, we can help." phrase="under certain" />);
+    expect(container.querySelector('.wp-mark-next')?.textContent).toBe('circumstances');
   });
 });
