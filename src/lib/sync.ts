@@ -1,6 +1,7 @@
-import { db } from './db';
+import { db, DEVICE_SETTINGS, SETTINGS_AT_KEY } from './db';
+import { TODAY_PICKS_KEY, type StoredPicks } from './todaypicks';
 import { deviceId } from './device';
-import type { Attempt, DayCounts, Deck, Folder, ReviewLog, StudyDay, Word } from './types';
+import type { Attempt, DayCounts, Deck, Folder, ReviewLog, Settings, StudyDay, Word } from './types';
 
 /**
  * Merging data from another device (via a file or a GitHub Gist).
@@ -24,7 +25,9 @@ export interface SyncData {
   };
 }
 
-export interface MergeResult { added: number; updated: number; deleted: number; history: number }
+interface SyncedPicks { day: string; keys: string[]; at: number }
+
+export interface MergeResult { added: number; updated: number; deleted: number; history: number; settings?: boolean }
 
 export const wordKey = (deckName: string, termKey: string) => `${deckName.trim().toLowerCase()}|${termKey}`;
 const folderKey = (name: string) => name.trim().toLowerCase();
@@ -44,8 +47,8 @@ export async function recordWordDeletion(word: Word): Promise<void> {
   const deck = await db.decks.get(word.deckId);
   await recordDeletion('word', wordKey(deck?.name ?? '', word.termKey));
 }
-export async function recordFolderDeletion(name: string): Promise<void> {
-  await recordDeletion('folder', folderKey(name));
+export async function recordFolderDeletion(name: string, at = Date.now()): Promise<void> {
+  await recordDeletion('folder', folderKey(name), at);
 }
 
 const ZERO: DayCounts = { seconds: 0, reviews: 0, newWords: 0, attempts: 0 };
@@ -63,9 +66,26 @@ export async function exportSyncData(): Promise<SyncData> {
     db.decks.toArray(), db.words.toArray(), db.attempts.toArray(), db.reviews.toArray(),
     db.studyDays.toArray(), db.folders.toArray(), getTombstones(),
   ]);
+  const meta: { key: string; value: unknown }[] = [{ key: TOMB_KEY, value: tomb }];
+  // Study settings, without the ones that belong to this device.
+  const settings = (await db.meta.get('settings'))?.value as Partial<Settings> | undefined;
+  const settingsAt = (await db.meta.get(SETTINGS_AT_KEY))?.value as number | undefined;
+  if (settings && settingsAt) {
+    const shared: Record<string, unknown> = { ...settings };
+    for (const k of DEVICE_SETTINGS) delete shared[k];
+    meta.push({ key: 'settings', value: shared }, { key: SETTINGS_AT_KEY, value: settingsAt });
+  }
+  // Today's picked words, by deck + term (ids differ between devices).
+  const picks = (await db.meta.get(TODAY_PICKS_KEY))?.value as StoredPicks | undefined;
+  if (picks?.at) {
+    const deckName = new Map(decks.map(d => [d.id!, d.name]));
+    const byId = new Map(words.map(w => [w.id!, w]));
+    const keys = picks.ids.map(id => byId.get(id)).filter((w): w is Word => !!w).map(w => wordKey(deckName.get(w.deckId) ?? '', w.termKey));
+    meta.push({ key: TODAY_PICKS_KEY, value: { day: picks.day, keys, at: picks.at } satisfies SyncedPicks });
+  }
   return {
     format: SYNC_FORMAT, exportedAt: Date.now(),
-    tables: { decks, words, attempts, reviews, studyDays: withDevices(studyDays, me), folders, meta: [{ key: TOMB_KEY, value: tomb }] },
+    tables: { decks, words, attempts, reviews, studyDays: withDevices(studyDays, me), folders, meta },
   };
 }
 
@@ -201,6 +221,26 @@ export async function mergeData(remote: SyncData): Promise<MergeResult> {
     await db.studyDays.bulkPut([...localDays.values()]);
 
     await db.meta.put({ key: TOMB_KEY, value: [...tombMap.values()] });
+
+    // Settings and today's picks: the side that changed them last wins.
+    const remoteMeta = (key: string) => (r.meta ?? []).find(m => m.key === key)?.value;
+    const rSettingsAt = remoteMeta(SETTINGS_AT_KEY);
+    const rSettings = remoteMeta('settings');
+    const lSettingsAt = ((await db.meta.get(SETTINGS_AT_KEY))?.value as number | undefined) ?? 0;
+    if (typeof rSettingsAt === 'number' && rSettingsAt > lSettingsAt && rSettings && typeof rSettings === 'object') {
+      const mine = ((await db.meta.get('settings'))?.value as Partial<Settings> | undefined) ?? {};
+      const next: Record<string, unknown> = { ...mine, ...(rSettings as object) };
+      for (const k of DEVICE_SETTINGS) { if (k in mine) next[k] = mine[k]; else delete next[k]; }
+      await db.meta.put({ key: 'settings', value: next });
+      await db.meta.put({ key: SETTINGS_AT_KEY, value: rSettingsAt });
+      res.settings = true;
+    }
+    const rPicks = remoteMeta(TODAY_PICKS_KEY) as SyncedPicks | undefined;
+    const lPicks = (await db.meta.get(TODAY_PICKS_KEY))?.value as StoredPicks | undefined;
+    if (rPicks && typeof rPicks.at === 'number' && Array.isArray(rPicks.keys) && rPicks.at > (lPicks?.at ?? 0)) {
+      const ids = rPicks.keys.map(k => localByKey.get(k)?.id).filter((x): x is number => x !== undefined);
+      await db.meta.put({ key: TODAY_PICKS_KEY, value: { day: rPicks.day, ids: [...new Set(ids)], at: rPicks.at } satisfies StoredPicks });
+    }
   });
   return res;
 }

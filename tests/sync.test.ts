@@ -3,7 +3,9 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { db } from '../src/lib/db';
 import { exportSyncData, mergeData, recordWordDeletion, type SyncData } from '../src/lib/sync';
 import { addSeconds, recordActivity } from '../src/lib/activity';
-import { deleteFolder } from '../src/lib/folders';
+import { deleteFolder, renameFolder } from '../src/lib/folders';
+import { getSettings, saveSettings } from '../src/lib/db';
+import { loadTodayPicks, saveTodayPicks } from '../src/lib/todaypicks';
 import type { Word } from '../src/lib/types';
 
 const word = (deckId: number, term: string, extra: Partial<Word> = {}): Word => ({
@@ -116,5 +118,66 @@ describe('sync merge', () => {
     const remote: SyncData = { ...a, tables: { ...a.tables, words: a.tables.words!.filter(w => w.term !== 'torque'), meta: [{ key: 'sync:tombstones', value: [tomb] }] } };
     await mergeData(remote);
     expect((await db.words.filter(w => w.termKey === 'torque').first())!.meaning).toBe('edited');
+  });
+
+  it('a renamed folder arrives renamed, without a duplicate under the old name', async () => {
+    const a = await deviceA();
+    asDevice('B'); await reset(); await mergeData(a);
+    asDevice('A'); await reset(); await mergeData(a);
+    await new Promise(r => setTimeout(r, 5));
+    await renameFolder((await db.folders.toArray())[0].id!, 'Mechanics');
+    const a2 = await exportSyncData();
+
+    asDevice('B'); await reset(); await mergeData(a);
+    await mergeData(a2);
+    const folders = await db.folders.toArray();
+    expect(folders.map(f => f.name)).toEqual(['Mechanics']);
+    expect((await db.words.filter(w => w.termKey === 'force').first())!.folderIds).toEqual([folders[0].id]);
+  });
+
+  it('a folder renamed back to its old name is kept', async () => {
+    const a = await deviceA();
+    asDevice('A'); await reset(); await mergeData(a);
+    const id = (await db.folders.toArray())[0].id!;
+    await renameFolder(id, 'Mechanics', 100_000);
+    await renameFolder(id, 'Physics', 200_000);
+    const a2 = await exportSyncData();
+    asDevice('B'); await reset(); await mergeData(a2);
+    expect((await db.folders.toArray()).map(f => f.name)).toEqual(['Physics']);
+  });
+
+  it('study settings follow the newer device; voice, theme and backup date stay', async () => {
+    asDevice('A'); await reset();
+    await saveSettings({ newPerDay: 25, retention: 0.85, theme: 'dark', voiceURI: 'voice-A' }, 2000);
+    const a = await exportSyncData();
+    asDevice('B'); await reset();
+    await saveSettings({ newPerDay: 5, theme: 'light', voiceURI: 'voice-B' }, 1000);
+    const r = await mergeData(a);
+    expect(r.settings).toBe(true);
+    const s = await getSettings();
+    expect([s.newPerDay, s.retention, s.theme, s.voiceURI]).toEqual([25, 0.85, 'light', 'voice-B']);
+    // Changing only the theme does not make B's study settings newer.
+    await saveSettings({ theme: 'dark' }, 3000);
+    await saveSettings({ newPerDay: 30 }, 4000);
+    const b = await exportSyncData();
+    asDevice('A'); await reset(); await saveSettings({ newPerDay: 25, theme: 'dark' }, 2000);
+    await mergeData(b);
+    expect((await getSettings()).newPerDay).toBe(30);
+    expect((await getSettings()).theme).toBe('dark');
+  });
+
+  it("today's picked words follow the newer device, matched by term", async () => {
+    const now = new Date('2026-12-16T08:00:00Z').getTime();
+    const a = await deviceA();
+    asDevice('A'); await reset(); await mergeData(a);
+    const force = (await db.words.filter(w => w.termKey === 'force').first())!;
+    await saveTodayPicks([force.id!], now);
+    const a2 = await exportSyncData();
+    asDevice('B'); await reset();
+    await db.decks.add({ name: 'pad', createdAt: 0 }); await db.words.add(word(1, 'pad1')); await db.words.add(word(1, 'pad2'));
+    await mergeData(a2);
+    const forceB = (await db.words.filter(w => w.termKey === 'force').first())!;
+    expect(forceB.id).not.toBe(force.id);
+    expect(await loadTodayPicks(now)).toEqual([forceB.id]);
   });
 });

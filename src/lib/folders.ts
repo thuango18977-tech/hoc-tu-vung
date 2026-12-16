@@ -21,11 +21,19 @@ export async function createFolder(name: string, now = Date.now()): Promise<numb
   });
 }
 
-export async function renameFolder(id: number, name: string): Promise<void> {
+/**
+ * Renames a folder. Other devices match folders by name, so for sync this is "old name deleted,
+ * new name created now", and the folder's words are touched so their newer copies carry the new name.
+ */
+export async function renameFolder(id: number, name: string, now = Date.now()): Promise<void> {
   const n = cleanName(name);
-  await db.transaction('rw', db.folders, async () => {
+  await db.transaction('rw', db.folders, db.words, db.meta, async () => {
     await assertUnique(n, id);
-    await db.folders.update(id, { name: n });
+    const f = await db.folders.get(id);
+    if (!f || f.name === n) return;
+    if (f.name.toLowerCase() !== n.toLowerCase()) await recordFolderDeletion(f.name, now);
+    await db.folders.update(id, { name: n, createdAt: now });
+    await db.words.where('folderIds').equals(id).modify(w => { w.updatedAt = now; });
   });
 }
 
