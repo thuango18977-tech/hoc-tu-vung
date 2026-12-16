@@ -7,15 +7,15 @@ import { dayKey } from './day';
  * on a new study day (from 04:00) the list starts empty again.
  */
 export const TODAY_PICKS_KEY = 'today-picks';
-interface Stored { day: string; ids: number[] }
+export interface StoredPicks { day: string; ids: number[]; at?: number }
 
 export async function loadTodayPicks(now = Date.now()): Promise<number[]> {
-  const v = (await db.meta.get(TODAY_PICKS_KEY))?.value as Stored | undefined;
+  const v = (await db.meta.get(TODAY_PICKS_KEY))?.value as StoredPicks | undefined;
   return v && v.day === dayKey(now) && Array.isArray(v.ids) ? v.ids : [];
 }
 
 export async function saveTodayPicks(ids: number[], now = Date.now()): Promise<void> {
-  await db.meta.put({ key: TODAY_PICKS_KEY, value: { day: dayKey(now), ids: [...new Set(ids)] } satisfies Stored });
+  await db.meta.put({ key: TODAY_PICKS_KEY, value: { day: dayKey(now), ids: [...new Set(ids)], at: now } satisfies StoredPicks });
 }
 
 /** Adds the words when add is true, otherwise takes them off; keeps the order they were picked in. */

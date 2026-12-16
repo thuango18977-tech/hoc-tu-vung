@@ -3,8 +3,8 @@ import { connectGist, disconnectGist, getGistConfig, lastSyncAt, syncGist, TOKEN
 import { mergeJson, type MergeResult } from '../lib/sync';
 
 const summary = (r: MergeResult) =>
-  r.added + r.updated + r.deleted + r.history === 0 ? 'Hai bên đã giống nhau.'
-    : `Thêm ${r.added} từ, cập nhật ${r.updated}, xoá ${r.deleted}, thêm ${r.history} lượt ôn/luyện.`;
+  r.added + r.updated + r.deleted + r.history === 0 && !r.settings ? 'Hai bên đã giống nhau.'
+    : `Thêm ${r.added} từ, cập nhật ${r.updated}, xoá ${r.deleted}, thêm ${r.history} lượt ôn/luyện.${r.settings ? ' Đã nhận cài đặt ôn tập mới hơn.' : ''}`;
 
 /** "Đồng bộ" section of Settings: GitHub Gist (automatic) and merge-from-file (manual). */
 export function SyncPanel() {
@@ -56,6 +56,7 @@ export function SyncPanel() {
             <input type="password" placeholder="ghp_…" value={token} onChange={e => setToken(e.target.value)} style={{ flex: 1, minWidth: 180 }} autoComplete="off" />
             <button className="btn primary" disabled={busy || !token.trim()} onClick={connect}>{busy ? 'Đang kết nối…' : 'Kết nối'}</button>
           </div>
+          <div className="muted tiny">Đồng bộ: từ, thư mục, tiến độ ôn (FSRS), lịch sử học, cài đặt ôn tập và "Từ luyện hôm nay". Giọng đọc và giao diện sáng/tối giữ riêng từng máy.</div>
           <div className="muted tiny">Token chỉ lưu trong trình duyệt này, không nằm trong file sao lưu. Dữ liệu nằm trong một gist bí mật của bạn.</div>
         </>
       )}

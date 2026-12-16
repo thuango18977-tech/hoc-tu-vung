@@ -44,8 +44,19 @@ export async function getSettings(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<Settings>) ?? {}) };
 }
 
-export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch };
-  await db.meta.put({ key: 'settings', value: next });
+/** Settings that stay with one device: its voice, light/dark look and backup date. The rest syncs. */
+export const DEVICE_SETTINGS = ['voiceURI', 'theme', 'lastBackupAt'] as const;
+/** When a synced setting last changed here, so two devices can tell whose settings are newer. */
+export const SETTINGS_AT_KEY = 'settings:at';
+
+export async function saveSettings(patch: Partial<Settings>, now = Date.now()): Promise<Settings> {
+  const cur = await getSettings();
+  const next = { ...cur, ...patch };
+  const shared = Object.keys(patch).some(k => !(DEVICE_SETTINGS as readonly string[]).includes(k)
+    && JSON.stringify(cur[k as keyof Settings]) !== JSON.stringify(next[k as keyof Settings]));
+  await db.transaction('rw', db.meta, async () => {
+    await db.meta.put({ key: 'settings', value: next });
+    if (shared) await db.meta.put({ key: SETTINGS_AT_KEY, value: now });
+  });
   return next;
 }
