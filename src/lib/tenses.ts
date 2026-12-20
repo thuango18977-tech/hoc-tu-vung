@@ -46,18 +46,38 @@ export interface Essay {
   guide: string[];
   words: [number, number];
 }
-export interface Tense {
-  id: TenseId;
+export type LessonGroup = 'parts' | 'tenses';
+export const GROUP_LABEL: Record<LessonGroup, string> = { parts: 'Từ loại', tenses: 'Các thì' };
+
+/**
+ * One grammar lesson (a unit of the book). The app bundles its own lessons for the 8 tenses; the user can import
+ * a private pack (format "grammar-pack-v1") with the book's own text, kept only in their browser, which replaces
+ * bundled lessons with the same id and adds new ones.
+ */
+export interface Lesson {
+  id: string;
+  /** Defaults to "tenses". */
+  group?: LessonGroup;
   name: string;
   en: string;
   /** One-line formula shown on the card, e.g. "S + V(s/es)". */
-  formula: string;
+  formula?: string;
+  /** Where the content comes from, e.g. "Sách, Unit 5". */
+  source?: string;
   theory: string[];
   exercises: Worksheet[];
   reading: Reading[];
   writing: Worksheet[];
-  essay: Essay;
+  essay?: Essay;
+  /** More writing tasks after the first essay. */
+  essays?: Essay[];
 }
+/** A bundled tense lesson. */
+export interface Tense extends Lesson { id: TenseId; formula: string; essay: Essay }
+
+export const isTenseId = (id: string): id is TenseId =>
+  ['present-simple', 'present-continuous', 'present-perfect', 'past-simple', 'past-continuous', 'past-perfect', 'future-simple', 'be-going-to'].includes(id);
+export const essaysOf = (l: Lesson): Essay[] => [...(l.essay ? [l.essay] : []), ...(l.essays ?? [])];
 
 // ---------- parsing ----------
 
@@ -83,7 +103,7 @@ export function parseQuestion(text: string): Question {
   let last = 0;
   for (let m; (m = re.exec(s));) {
     if (m.index > last) parts.push(s.slice(last, m.index));
-    const alts = m[1].split('|').map(a => a.trim()).filter(Boolean);
+    const alts = m[1].split('|').map(a => a.trim()).filter(Boolean);  // "Ø" = leave it empty (no article)
     if (!alts.length) throw new Error(`Chỗ trống thiếu đáp án: ${s}`);
     parts.push(alts);
     last = m.index + m[0].length;
@@ -97,7 +117,8 @@ export const blanks = (q: GapQ) => q.parts.filter((p): p is string[] => Array.is
 
 export type TheoryLine =
   | { kind: 'h1' | 'h2' | 'li' | 'formula' | 'note' | 'p'; text: string }
-  | { kind: 'ex'; en: string; vi: string };
+  | { kind: 'ex'; en: string; vi: string }
+  | { kind: 'row'; cells: string[] };
 
 export function parseTheory(line: string): TheoryLine {
   if (line.startsWith('## ')) return { kind: 'h2', text: line.slice(3) };
@@ -105,6 +126,7 @@ export function parseTheory(line: string): TheoryLine {
   if (line.startsWith('- ')) return { kind: 'li', text: line.slice(2) };
   if (line.startsWith('= ')) return { kind: 'formula', text: line.slice(2) };
   if (line.startsWith('! ')) return { kind: 'note', text: line.slice(2) };
+  if (line.startsWith('|')) return { kind: 'row', cells: line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim()) };
   if (line.startsWith('> ')) {
     const [en, vi = ''] = line.slice(2).split(' | ');
     return { kind: 'ex', en: en.trim(), vi: vi.trim() };
@@ -120,7 +142,9 @@ function answerWords(s: string): string[] {
 }
 
 /** True when the typed blank matches one of the accepted answers (case, curly quotes and contractions ignored). */
+const EMPTY_MARKS = new Set(['', '-', '–', '0', 'x', 'ø']);
 export function blankOk(typed: string, accepted: string[]): boolean {
+  if (accepted.includes('Ø') && EMPTY_MARKS.has(typed.trim().toLowerCase())) return true;
   const got = answerWords(typed).join(' ');
   return got !== '' && accepted.some(a => answerWords(a).join(' ') === got);
 }
@@ -232,7 +256,7 @@ export function loadProgress(): Progress {
   try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '{}') ?? {}; } catch { return {}; }
 }
 /** Keeps the best score of a worksheet. */
-export function saveScore(tense: TenseId, sheet: string, score: number, total: number): Progress {
+export function saveScore(tense: string, sheet: string, score: number, total: number): Progress {
   const p = loadProgress();
   const prev = p[tense]?.[sheet];
   if (!prev || score > prev.score || total !== prev.total) {
@@ -243,7 +267,7 @@ export function saveScore(tense: TenseId, sheet: string, score: number, total: n
 }
 
 /** All graded worksheets of a tense, with a key unique inside it. */
-export function sheetsOf(t: Tense): { key: string; sheet: Worksheet }[] {
+export function sheetsOf(t: Lesson): { key: string; sheet: Worksheet }[] {
   return [
     ...t.exercises.map(s => ({ key: s.id, sheet: s })),
     ...t.reading.flatMap(r => r.tasks.map(s => ({ key: `${r.id}/${s.id}`, sheet: s }))),
@@ -252,7 +276,7 @@ export function sheetsOf(t: Tense): { key: string; sheet: Worksheet }[] {
 }
 
 /** Share of all questions of the tense answered right at best, 0–1. */
-export function tenseDone(t: Tense, p: Progress = loadProgress()): number {
+export function tenseDone(t: Lesson, p: Progress = loadProgress()): number {
   let right = 0; let all = 0;
   for (const { key, sheet } of sheetsOf(t)) {
     all += sheet.questions.length;

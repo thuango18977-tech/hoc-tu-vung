@@ -97,6 +97,7 @@ export default function App() {
           <Route path="/folders/:id" element={<FolderView />} />
           <Route path="/drill" element={<Drill />} />
           <Route path="/grammar" element={<Grammar />} />
+          <Route path="/grammar/lessons/:id" element={<TenseLesson />} />
           <Route path="/grammar/tenses/:id" element={<TenseLesson />} />
           <Route path="/mistakes" element={<Mistakes />} />
           <Route path="/check" element={<SenseCheck />} />

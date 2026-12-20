@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { tenseUsage, wordCount, type Essay, type TenseId } from '../../lib/tenses';
+import { isTenseId, tenseUsage, wordCount, type Essay } from '../../lib/tenses';
 import { diffWords, gradeWithLanguageTool, type GradeResult } from '../../lib/grade';
 
 /** The writing task of a lesson: a note to answer (if any), the guide, a text box with a word counter and a check. */
-export default function EssayBox({ tense, tenseName, essay }: { tense: TenseId; tenseName: string; essay: Essay }) {
-  const key = `tense-essay:${tense}`;
+export default function EssayBox({ tense, tenseName, essay }: { tense: string; tenseName: string; essay: Essay }) {
+  const key = essay.id === 'essay' ? `tense-essay:${tense}` : `tense-essay:${tense}:${essay.id}`;
   const [text, setText] = useState(() => localStorage.getItem(key) ?? '');
   const [res, setRes] = useState<GradeResult | null>(null);
   const [err, setErr] = useState('');
@@ -12,7 +12,7 @@ export default function EssayBox({ tense, tenseName, essay }: { tense: TenseId; 
   const [checked, setChecked] = useState(false);
   const n = wordCount(text);
   const [min, max] = essay.words;
-  const usage = tenseUsage(text, tense);
+  const usage = isTenseId(tense) ? tenseUsage(text, tense) : null;
 
   const change = (v: string) => { setText(v); localStorage.setItem(key, v); setChecked(false); setRes(null); setErr(''); };
   const check = async () => {
@@ -32,12 +32,12 @@ export default function EssayBox({ tense, tenseName, essay }: { tense: TenseId; 
       </div>
       {checked && (
         <div className="stack-sm">
-          <div className="small">
+          {usage && <div className="small">
             <b>Dùng thì {tenseName}:</b> {usage.using}/{usage.total} câu
             {usage.total > 0 && usage.using === 0 && <span className="tn-warn"> — chưa thấy câu nào dùng thì này, xem lại tab Lý thuyết nhé.</span>}
             <div className="tiny muted">Ước lượng tự động dựa trên dạng động từ, có thể sai với câu phức tạp.</div>
-          </div>
-          {err && <div className="small tn-warn">{err} Phần đếm từ và kiểm tra thì ở trên vẫn dùng được.</div>}
+          </div>}
+          {err && <div className="small tn-warn">{err} Phần đếm từ vẫn dùng được.</div>}
           {res && (res.issues.length === 0 ? <div className="small tn-good">Không thấy lỗi ngữ pháp, chính tả nào. 👍</div> : (
             <>
               <div className="small"><b>{res.issues.length} chỗ cần xem lại:</b></div>

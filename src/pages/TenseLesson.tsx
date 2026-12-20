@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { TENSES, tenseById } from '../data/tenses';
-import { tenseDone } from '../lib/tenses';
+import { essaysOf, tenseDone } from '../lib/tenses';
+import { useLessons } from './tenses/useLessons';
 import { useActiveTimer } from '../hooks/useActiveTimer';
 import Theory from './tenses/Theory';
 import Worksheet from './tenses/Worksheet';
@@ -10,13 +10,16 @@ import EssayBox from './tenses/EssayBox';
 const TABS = [['theory', 'Lý thuyết'], ['exercises', 'Bài tập'], ['reading', 'Đọc hiểu'], ['writing', 'Viết']] as const;
 type Tab = typeof TABS[number][0];
 
-/** /grammar/tenses/:id — one tense: theory, grammar exercises, reading and writing, like a unit of the book. */
+/** /grammar/lessons/:id (also /grammar/tenses/:id) — one lesson: theory, grammar exercises, reading and writing, like a unit of the book. */
 export default function TenseLesson() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const [, refresh] = useState(0);
   useActiveTimer(true);
-  const t = tenseById(id);
+  const all = useLessons();
+  if (!all) return null;
+  const TENSES = all.lessons;
+  const t = TENSES.find(l => l.id === id);
   if (!t) return <div className="panel">Không tìm thấy thì này. <Link to="/grammar">Quay lại Ngữ pháp</Link></div>;
   const tab: Tab = (TABS.find(([k]) => k === params.get('tab'))?.[0]) ?? 'theory';
   const i = TENSES.indexOf(t);
@@ -26,11 +29,12 @@ export default function TenseLesson() {
 
   return (
     <div className="stack">
-      <Link to="/grammar" className="small">← Ngữ pháp · Các thì</Link>
+      <Link to="/grammar" className="small">← Ngữ pháp · Bài học</Link>
       <div className="row spread">
         <div>
           <h1 style={{ margin: 0 }}>{t.name} <span className="muted" style={{ fontWeight: 500 }}>· {t.en}</span></h1>
-          <code className="tn-card-formula">{t.formula}</code>
+          {t.formula && <code className="tn-card-formula">{t.formula}</code>}
+          {t.source && <div className="tiny muted">📖 {t.source}</div>}
         </div>
         <span className="small muted">{done}% bài tập đúng</span>
       </div>
@@ -54,13 +58,13 @@ export default function TenseLesson() {
       {tab === 'writing' && (
         <>
           {t.writing.map(s => <Worksheet key={`${t.id}/${s.id}`} tense={t.id} sheetKey={s.id} sheet={s} onScored={scored} />)}
-          <EssayBox key={t.id} tense={t.id} tenseName={t.name.toLowerCase()} essay={t.essay} />
+          {essaysOf(t).map(e => <EssayBox key={`${t.id}/${e.id}`} tense={t.id} tenseName={t.name.toLowerCase()} essay={e} />)}
         </>
       )}
 
       <div className="row spread">
-        {prev ? <Link className="btn" to={`/grammar/tenses/${prev.id}`}>← {prev.name}</Link> : <span />}
-        {next ? <Link className="btn" to={`/grammar/tenses/${next.id}`}>{next.name} →</Link> : <span />}
+        {prev ? <Link className="btn" to={`/grammar/lessons/${prev.id}`}>← {prev.name}</Link> : <span />}
+        {next ? <Link className="btn" to={`/grammar/lessons/${next.id}`}>{next.name} →</Link> : <span />}
       </div>
     </div>
   );

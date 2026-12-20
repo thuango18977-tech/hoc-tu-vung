@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { blanks, checkGap, checkSentence, parseQuestion, saveScore, type Question, type SentenceCheck, type TenseId, type Worksheet as Sheet } from '../../lib/tenses';
+import { blanks, checkGap, checkSentence, parseQuestion, saveScore, type Question, type SentenceCheck, type Worksheet as Sheet } from '../../lib/tenses';
 import { Speak } from '../../components/ui';
 
 type Answer = string[] | number | string | undefined;
@@ -12,13 +12,13 @@ function grade(q: Question, a: Answer): Graded {
   return { ok: sentence.ok, sentence };
 }
 
-const storeKey = (tense: TenseId, key: string) => `tense-answers:${tense}:${key}`;
+const storeKey = (tense: string, key: string) => `tense-answers:${tense}:${key}`;
 
 /**
  * One exercise of a lesson, laid out like a page of the book: all questions at once, "Chấm bài" grades them all,
  * each wrong answer shows the right one. Answers are kept in this browser until "Làm lại".
  */
-export default function Worksheet({ tense, sheetKey, sheet, onScored }: { tense: TenseId; sheetKey: string; sheet: Sheet; onScored?: () => void }) {
+export default function Worksheet({ tense, sheetKey, sheet, onScored }: { tense: string; sheetKey: string; sheet: Sheet; onScored?: () => void }) {
   const qs = useMemo(() => sheet.questions.map(parseQuestion), [sheet]);
   const saved = useMemo(() => {
     try { return JSON.parse(localStorage.getItem(storeKey(tense, sheetKey)) ?? 'null') as { answers: Answer[]; done: boolean } | null; } catch { return null; }
