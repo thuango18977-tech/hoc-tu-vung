@@ -31,6 +31,8 @@ export function parsePack(text: string): GrammarPack {
     if (problems.length) continue;
     for (const { key, sheet } of sheetsOf(l)) {
       if (!Array.isArray(sheet.questions)) { problems.push(`Bài "${name}", phần ${key}: thiếu câu hỏi.`); continue; }
+      if (sheet.table !== undefined && !(Array.isArray(sheet.table) && sheet.table.every(r => typeof r === 'string' && r.trim().startsWith('|'))))
+        problems.push(`Bài "${name}", phần ${key}: bảng phải là các dòng "| ô | ô |".`);
       for (const q of sheet.questions) {
         try { parseQuestion(q); } catch (e) { problems.push(`Bài "${name}", phần ${key}: ${(e as Error).message}`); }
       }

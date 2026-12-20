@@ -30,6 +30,8 @@ export interface Worksheet {
   hint?: string;
   /** A worked example shown before the questions, e.g. "I/ go/ school => I go to school." */
   example?: string;
+  /** Optional table the questions are about, as rows "| a | b |" (first row = header), e.g. a weekly schedule. */
+  table?: string[];
   questions: string[];
 }
 export interface Reading {

@@ -42,3 +42,12 @@ describe('book formats', () => {
     expect(parseTheory('| Chủ ngữ | Tân ngữ |')).toEqual({ kind: 'row', cells: ['Chủ ngữ', 'Tân ngữ'] });
   });
 });
+
+describe('worksheet table', () => {
+  it('accepts rows starting with | and rejects anything else', () => {
+    const lesson = (table: unknown) => JSON.stringify({ format: 'grammar-pack-v1', lessons: [{ id: 'x', name: 'X', en: 'X', theory: [], reading: [], writing: [],
+      exercises: [{ id: 'e', title: 'E', table, questions: ['I {am} here.'] }] }] });
+    expect(parsePack(lesson(['| a | b |', '| 1 | 2 |'])).lessons).toHaveLength(1);
+    expect(() => parsePack(lesson(['a, b']))).toThrow(/bảng/);
+  });
+});

@@ -2,6 +2,20 @@ import { useMemo, useState } from 'react';
 import { blanks, checkGap, checkSentence, parseQuestion, saveScore, type Question, type SentenceCheck, type Worksheet as Sheet } from '../../lib/tenses';
 import { Speak } from '../../components/ui';
 
+/** A table printed above the questions (rows "| a | b |", first row = header). */
+function SheetTable({ rows }: { rows: string[] }) {
+  const cells = rows.map(r => r.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim()));
+  const [head, ...body] = cells;
+  return (
+    <div className="tn-table-wrap">
+      <table className="tn-table" lang="en">
+        <thead><tr>{head.map((c, k) => <th key={k}>{c}</th>)}</tr></thead>
+        <tbody>{body.map((r, k) => <tr key={k}>{r.map((c, m) => <td key={m}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
 type Answer = string[] | number | string | undefined;
 interface Graded { ok: boolean; gap?: boolean[]; sentence?: SentenceCheck }
 
@@ -45,6 +59,7 @@ export default function Worksheet({ tense, sheetKey, sheet, onScored }: { tense:
         {results && <span className={`tn-score ${score === qs.length ? 'all' : ''}`}>{score}/{qs.length} câu đúng</span>}
       </div>
       {sheet.hint && <div className="small muted">{sheet.hint}</div>}
+      {sheet.table && sheet.table.length > 1 && <SheetTable rows={sheet.table} />}
       {ex && <div className="tn-example small"><span className="muted">Ví dụ:</span> {ex[0]}{ex[1] && <> → <b>{ex[1]}</b></>}</div>}
       <ol className="tn-questions">
         {qs.map((q, i) => (
