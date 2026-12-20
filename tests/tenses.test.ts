@@ -89,3 +89,11 @@ describe('progress', () => {
     expect(loadProgress()['present-simple'].ex1.score).toBe(9);
   });
 });
+
+describe('tensesIn edge words', () => {
+  it('does not take need or a possessive for a tense', () => {
+    expect([...tensesIn('He gets up early because the animals need food.')]).toEqual(['present-simple']);
+    expect([...tensesIn("Last Saturday was my cousin's wedding.")]).toEqual(['past-simple']);
+    expect([...tensesIn("She's reading.")]).toEqual(['present-continuous']);
+  });
+});

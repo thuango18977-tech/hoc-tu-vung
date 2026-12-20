@@ -177,8 +177,10 @@ export const IRREGULAR: [string, string, string][] = [
 // Past forms that look like the base (cut, put, read...) are left out: "I read every day" is present.
 const PAST = new Set(IRREGULAR.flatMap(([b, p]) => p.split('/').filter(x => x !== b)).filter(w => w !== 'was' && w !== 'were'));
 const PARTICIPLE = new Set(IRREGULAR.flatMap(([, , pp]) => pp.split('/')));
-const isPast = (w: string) => PAST.has(w) || /^[a-z]{2,}ed$/.test(w);
-const isParticiple = (w: string) => PARTICIPLE.has(w) || /^[a-z]{2,}ed$/.test(w);
+/** Regular -ed forms; words like need, feed, bed, red end in -ed but are not past forms. */
+const regularEd = (w: string) => /^[a-z]{2,}ed$/.test(w) && !/eed$/.test(w) && !/^(bed|red|shed|sled|wed|hundred|naked|wicked|sacred)$/.test(w);
+const isPast = (w: string) => PAST.has(w) || regularEd(w);
+const isParticiple = (w: string) => PARTICIPLE.has(w) || regularEd(w);
 /** Adverbs that may sit between the auxiliary and the verb: "has just finished", "will always help". */
 const MID = /^(not|never|just|already|ever|always|often|usually|still|really|also|recently|probably|n't)$/;
 
@@ -188,7 +190,9 @@ export type TenseTag = TenseId;
 export function tensesIn(sentence: string): Set<TenseTag> {
   const w = sentence.toLowerCase().replace(/[‘’]/g, "'").replace(/won't\b/g, 'will not').replace(/n't\b/g, ' not')
     .replace(/'(m|re|s|ve|ll|d)\b/g, ' $1').split(/[^a-z']+/).filter(Boolean)
-    .map(x => ({ m: 'am', re: 'are', ve: 'have', ll: 'will', d: 'would' } as Record<string, string>)[x] ?? x);
+    .map(x => ({ m: 'am', re: 'are', ve: 'have', ll: 'will', d: 'would' } as Record<string, string>)[x] ?? x)
+    // "'s" after a noun is possessive ("my cousin's wedding"); only after a pronoun is it "is" or "has".
+    .filter((x, i, a) => x !== 's' || /^(he|she|it|that|there|what|who|where|here|this)$/.test(a[i - 1] ?? ''));
   const out = new Set<TenseTag>();
   const after = (i: number) => { let j = i + 1; while (j < w.length && MID.test(w[j])) j++; return j; };
   const AUX = /^(have|has|had|am|is|are|was|were|be|been|s|will|would|can|could|should|must|might|may|to|did|do|does)$/;
