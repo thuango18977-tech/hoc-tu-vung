@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { db, getSettings } from '../lib/db';
+import { listFolders } from '../lib/folders';
 import { loadSession } from '../lib/actions';
 import { loadMistakes } from '../lib/leech';
 import { activeDays, computeStreak, dayKey } from '../lib/day';
@@ -18,7 +19,7 @@ const STATES: WordState[] = ['mastered', 'practicing', 'remembering', 'new'];
 export default function Today() {
   const nav = useNavigate();
   const data = useLiveQuery(async () => {
-    const [session, days, words, settings, mistakes, folders, picks] = await Promise.all([loadSession(), db.studyDays.toArray(), db.words.toArray(), getSettings(), loadMistakes(), db.folders.orderBy('name').toArray(), loadTodayPicks()]);
+    const [session, days, words, settings, mistakes, folders, picks] = await Promise.all([loadSession(), db.studyDays.toArray(), db.words.toArray(), getSettings(), loadMistakes(), listFolders(), loadTodayPicks()]);
     const today = dayKey(Date.now());
     const counts = Object.fromEntries(STATES.map(s => [s, words.filter(w => w.state === s).length])) as Record<WordState, number>;
     return {

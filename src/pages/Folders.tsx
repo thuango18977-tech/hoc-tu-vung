@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../lib/db';
-import { createFolder, deleteFolder, renameFolder } from '../lib/folders';
+import { createFolder, deleteFolder, FOLDER_SORTS, getFolderSort, listFolders, renameFolder, setFolderSort, type FolderSort } from '../lib/folders';
 import { isDue } from '../lib/srs';
 
 export default function Folders() {
   const nav = useNavigate();
-  const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
+  const [sort, setSort] = useState<FolderSort>(getFolderSort);
+  const folders = useLiveQuery(() => listFolders(sort), [sort]);
   const words = useLiveQuery(() => db.words.toArray(), []);
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
@@ -39,6 +40,14 @@ export default function Folders() {
         <button className="btn primary" style={{ whiteSpace: 'nowrap' }} onClick={create} disabled={!name.trim()}>+ Tạo thư mục</button>
       </div>
       {err && <div className="small" style={{ color: 'var(--bad)' }}>{err}</div>}
+      {folders.length > 1 && (
+        <label className="row folder-sort small muted">
+          Sắp xếp
+          <select aria-label="Sắp xếp thư mục" value={sort} onChange={e => { const v = e.target.value as FolderSort; setSort(v); setFolderSort(v); }}>
+            {FOLDER_SORTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+      )}
       {!folders.length ? (
         <div className="panel muted">Chưa có thư mục nào. Tạo một thư mục ở trên, rồi thêm từ vào từ trang thư mục hoặc chọn nhiều từ ở trang <Link to="/decks">Bộ từ</Link>.</div>
       ) : (

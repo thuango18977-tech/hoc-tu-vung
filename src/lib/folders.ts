@@ -98,3 +98,61 @@ export async function migrateVocabulary1(now = Date.now()): Promise<number | nul
     return id;
   });
 }
+
+/** How folder lists are ordered: by name, by the number in the name, or by when the folder was added. */
+export type FolderSort = 'name-asc' | 'name-desc' | 'num-asc' | 'num-desc' | 'new-first' | 'old-first';
+export const FOLDER_SORTS: { value: FolderSort; label: string }[] = [
+  { value: 'name-asc', label: 'Tên A → Z' },
+  { value: 'name-desc', label: 'Tên Z → A' },
+  { value: 'num-asc', label: 'Số thứ tự bé → lớn' },
+  { value: 'num-desc', label: 'Số thứ tự lớn → bé' },
+  { value: 'new-first', label: 'Mới thêm nhất trước' },
+  { value: 'old-first', label: 'Thêm sớm nhất trước' },
+];
+const SORT_KEY = 'folder-sort';
+const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+
+export function getFolderSort(): FolderSort {
+  try {
+    const v = localStorage.getItem(SORT_KEY);
+    if (FOLDER_SORTS.some(s => s.value === v)) return v as FolderSort;
+  } catch { /* no storage */ }
+  return 'name-asc';
+}
+export function setFolderSort(mode: FolderSort): void {
+  try { localStorage.setItem(SORT_KEY, mode); } catch { /* no storage */ }
+}
+
+/** The last whole number in a folder's name ("Vocabulary 12" → 12), or null. */
+export function folderNumber(name: string): number | null {
+  const m = name.match(/(\d+)(?!.*\d)/);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Sorts folders. Names compare naturally ("Vocabulary 2" before "Vocabulary 10").
+ * Number order puts folders with no number in the name last, A → Z.
+ * Added order uses the id: it grows as folders are created and, unlike createdAt, does not change on rename.
+ */
+export function sortFolders<T extends Pick<Folder, 'id' | 'name'>>(list: T[], mode: FolderSort): T[] {
+  const byName = (a: T, b: T) => collator.compare(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0);
+  const cmp: Record<FolderSort, (a: T, b: T) => number> = {
+    'name-asc': byName,
+    'name-desc': (a, b) => byName(b, a),
+    'num-asc': (a, b) => byNumber(a, b, 1) || byName(a, b),
+    'num-desc': (a, b) => byNumber(a, b, -1) || byName(a, b),
+    'new-first': (a, b) => (b.id ?? 0) - (a.id ?? 0),
+    'old-first': (a, b) => (a.id ?? 0) - (b.id ?? 0),
+  };
+  return [...list].sort(cmp[mode]);
+}
+function byNumber(a: { name: string }, b: { name: string }, dir: 1 | -1): number {
+  const x = folderNumber(a.name), y = folderNumber(b.name);
+  if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+  return (x - y) * dir;
+}
+
+/** All folders in the order the user picked on the Thư mục page. */
+export async function listFolders(mode: FolderSort = getFolderSort()): Promise<Folder[]> {
+  return sortFolders(await db.folders.toArray(), mode);
+}

@@ -2,7 +2,7 @@ import { useMemo, useState, type SyntheticEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../lib/db';
-import { addToFolder, createFolder } from '../lib/folders';
+import { addToFolder, createFolder, listFolders } from '../lib/folders';
 import { STATE_LABEL, StatePill } from '../components/ui';
 import { toggleStar } from '../lib/actions';
 import { speak } from '../lib/speech';
@@ -25,7 +25,7 @@ export default function Decks() {
   const [newFolder, setNewFolder] = useState('');
   const [msg, setMsg] = useState('');
   const decks = useLiveQuery(() => db.decks.toArray(), []);
-  const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
+  const folders = useLiveQuery(() => listFolders(), []);
   const words = useLiveQuery(() => db.words.toArray(), []);
   if (!decks || !words || !folders) return null;
   if (!decks.length) return <div><h1>Bộ từ</h1><div className="panel">Chưa có bộ từ nào. <Link to="/import">Nhập bộ từ đầu tiên</Link> hoặc <Link to="/word/new">thêm từng từ</Link>.</div></div>;

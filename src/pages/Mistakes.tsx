@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../lib/db';
+import { listFolders } from '../lib/folders';
 import { clearMistakes, loadMistakes } from '../lib/leech';
 import { MODE_LABEL, type DrillMode } from '../lib/drill';
 import { Speak } from '../components/ui';
@@ -21,7 +22,7 @@ export default function Mistakes() {
   const [params, setParams] = useSearchParams();
   const folderId = params.get('folder') ? Number(params.get('folder')) : undefined;
   const list = useLiveQuery(() => loadMistakes(folderId), [folderId]);
-  const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
+  const folders = useLiveQuery(() => listFolders(), []);
   const all = useLiveQuery(() => db.words.toArray(), []);
   const [setup, setSetup] = useState<DrillSetup>(() => ({ ...loadSetup(), count: 20 }));
   const [mode, setMode] = useState<DrillMode>('combo');

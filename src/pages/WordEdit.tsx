@@ -3,6 +3,7 @@ import { FrameHint } from '../components/Frame';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
+import { listFolders } from '../lib/folders';
 import { StatePill } from '../components/ui';
 import CollocationSuggest from '../components/CollocationSuggest';
 import RelatedSuggest from '../components/RelatedSuggest';
@@ -45,7 +46,7 @@ export default function WordEdit() {
     } finally { setFilling(false); }
   };
   const decks = useLiveQuery(() => db.decks.toArray(), []);
-  const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
+  const folders = useLiveQuery(() => listFolders(), []);
   const attempts = useLiveQuery(() => isNew ? [] : db.attempts.where('wordId').equals(id).reverse().sortBy('at'), [id, isNew]);
   useEffect(() => {
     if (isNew) setW(blankWord(Number(search.get('deck')) || 0));

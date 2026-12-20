@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useSearchParams } from 'react-router-dom';
 import { db } from '../lib/db';
+import { listFolders } from '../lib/folders';
 import { pickWords, type DrillSource } from '../lib/drill';
 import GrammarPractice from './grammar/GrammarPractice';
 
@@ -10,7 +11,7 @@ export default function Grammar() {
   const src: DrillSource = params.get('folder') ? { kind: 'folder', id: Number(params.get('folder')) }
     : params.get('deck') ? { kind: 'deck', id: Number(params.get('deck')) } : { kind: 'all' };
   const words = useLiveQuery(() => db.words.toArray(), []);
-  const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
+  const folders = useLiveQuery(() => listFolders(), []);
   const decks = useLiveQuery(() => db.decks.toArray(), []);
   if (!words || !folders || !decks) return null;
 
