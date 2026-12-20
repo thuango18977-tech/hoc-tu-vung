@@ -67,3 +67,34 @@ describe('folders', () => {
     expect((await db.words.get(a))!.folderIds).toEqual([f]);
   });
 });
+
+import { folderNumber, sortFolders, listFolders, setFolderSort, getFolderSort } from '../src/lib/folders';
+describe('folder sorting', () => {
+  const fs = [
+    { id: 1, name: 'Vocabulary 1' }, { id: 2, name: 'Vocabulary 10' }, { id: 3, name: 'Vocabulary 2' },
+    { id: 4, name: 'Sức bền vật liệu' }, { id: 5, name: 'an toàn' },
+  ];
+  const names = (mode: Parameters<typeof sortFolders>[1]) => sortFolders(fs, mode).map(f => f.name);
+  it('sorts names naturally, both ways, ignoring case', () => {
+    expect(names('name-asc')).toEqual(['an toàn', 'Sức bền vật liệu', 'Vocabulary 1', 'Vocabulary 2', 'Vocabulary 10']);
+    expect(names('name-desc')).toEqual(['Vocabulary 10', 'Vocabulary 2', 'Vocabulary 1', 'Sức bền vật liệu', 'an toàn']);
+  });
+  it('sorts by the number in the name, folders without a number last', () => {
+    expect(names('num-asc')).toEqual(['Vocabulary 1', 'Vocabulary 2', 'Vocabulary 10', 'an toàn', 'Sức bền vật liệu']);
+    expect(names('num-desc')).toEqual(['Vocabulary 10', 'Vocabulary 2', 'Vocabulary 1', 'an toàn', 'Sức bền vật liệu']);
+    expect(folderNumber('Unit 3 part 12')).toBe(12);
+    expect(folderNumber('Chủ đề')).toBeNull();
+  });
+  it('sorts by the order folders were added', () => {
+    expect(names('new-first')).toEqual(['an toàn', 'Sức bền vật liệu', 'Vocabulary 2', 'Vocabulary 10', 'Vocabulary 1']);
+    expect(names('old-first')).toEqual(['Vocabulary 1', 'Vocabulary 10', 'Vocabulary 2', 'Sức bền vật liệu', 'an toàn']);
+  });
+  it('remembers the chosen order and lists folders with it', async () => {
+    for (const f of fs) await createFolder(f.name);
+    expect((await listFolders()).map(f => f.name).slice(2)).toEqual(['Vocabulary 1', 'Vocabulary 2', 'Vocabulary 10']);
+    setFolderSort('new-first');
+    expect(getFolderSort()).toBe('new-first');
+    expect((await listFolders())[0].name).toBe('an toàn');
+    setFolderSort('name-asc');
+  });
+});

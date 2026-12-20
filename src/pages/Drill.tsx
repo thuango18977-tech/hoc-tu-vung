@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../lib/db';
+import { listFolders } from '../lib/folders';
 import { BATCH_SIZE, MODE_LABEL, pickWords, type DrillMode, type DrillSource } from '../lib/drill';
 import DrillRunner, { loadSetup, saveSetup, SetupOptions, type DrillSetup } from './drill/DrillRunner';
 
@@ -23,7 +24,7 @@ export default function Drill() {
   const [params, setParams] = useSearchParams();
   const src = sourceFromParams(params);
   const words = useLiveQuery(() => db.words.toArray(), []);
-  const folders = useLiveQuery(() => db.folders.orderBy('name').toArray(), []);
+  const folders = useLiveQuery(() => listFolders(), []);
   const decks = useLiveQuery(() => db.decks.toArray(), []);
   const [setup, setSetup] = useState<DrillSetup>(loadSetup);
   const [running, setRunning] = useState(false);

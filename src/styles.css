@@ -189,6 +189,8 @@ a.chip { text-decoration: none; display: inline-block; }
 
 /* ---- Folders ---- */
 .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.folder-sort { justify-content: flex-end; flex-wrap: nowrap; gap: 8px; margin: 0; }
+.folder-sort select { width: auto; min-width: 200px; }
 .folder-card { padding: 18px; display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .folder-card:hover { border-color: var(--accent-line); box-shadow: var(--shadow-md); transform: translateY(-2px); }
 .folder-name { font-weight: 750; font-size: 18px; color: var(--text); text-decoration: none; }
