@@ -19,6 +19,9 @@ import { fillWordExamples, isPhrasalVerb, mergeExamples } from '../lib/examples'
 import { ExampleFor } from '../components/ExampleFor';
 import { isNegativeExample, negativeWords } from '../lib/tone';
 
+/** Whether the folder picker is open; remembered on this device. Closed by default since the list can be long. */
+const FOLDERS_OPEN_KEY = 'wordedit-folders-open';
+
 const blankWord = (deckId: number): Word => ({
   deckId, term: '', termKey: '', meaning: '', collocations: [], examples: [],
   state: 'new', srs: null, nextCollocation: 0, createdAt: Date.now(),
@@ -47,6 +50,7 @@ export default function WordEdit() {
   };
   const decks = useLiveQuery(() => db.decks.toArray(), []);
   const folders = useLiveQuery(() => listFolders(), []);
+  const [foldersOpen, setFoldersOpen] = useState(() => { try { return localStorage.getItem(FOLDERS_OPEN_KEY) === '1'; } catch { return false; } });
   const attempts = useLiveQuery(() => isNew ? [] : db.attempts.where('wordId').equals(id).reverse().sortBy('at'), [id, isNew]);
   useEffect(() => {
     if (isNew) setW(blankWord(Number(search.get('deck')) || 0));
@@ -151,22 +155,35 @@ export default function WordEdit() {
           sense={w.sense}
           onPickSense={o => pickInto(() => ({ meaning: o.vi, pos: o.pos, sense: { pos: o.pos, vi: o.vi, ...(o.en ? { en: o.en } : {}) } }))}
           onAddExample={ex => pickInto(x => ({ examples: x.examples.some(e => e.en.trim().toLowerCase() === ex.en.toLowerCase()) ? x.examples : [...x.examples.filter(e => e.en.trim()), ex] }))} />
-        {folders && folders.length > 0 && (
-          <div>
-            <div className="small"><b>Thư mục</b> <span className="muted">(bấm để thêm/bỏ)</span></div>
-            <div className="chips">
-              {folders.map(f => {
-                const on = (w.folderIds ?? []).includes(f.id!);
-                return (
-                  <button key={f.id} className={`chip ${on ? 'on' : ''}`} style={{ opacity: 1 }} aria-pressed={on}
-                    onClick={() => pickInto(x => ({ folderIds: on ? (x.folderIds ?? []).filter(i => i !== f.id) : [...(x.folderIds ?? []), f.id!] }))}>
-                    📁 {f.name}
-                  </button>
-                );
-              })}
+        {folders && folders.length > 0 && (() => {
+          const inFolders = folders.filter(f => (w.folderIds ?? []).includes(f.id!));
+          return (
+            <div className="folder-picker">
+              <button type="button" className="folder-picker-head small" aria-expanded={foldersOpen}
+                onClick={() => { const v = !foldersOpen; setFoldersOpen(v); try { localStorage.setItem(FOLDERS_OPEN_KEY, v ? '1' : '0'); } catch { /* no storage */ } }}>
+                <span className="folder-picker-caret" aria-hidden="true">{foldersOpen ? '▾' : '▸'}</span>
+                <b>Thư mục</b>
+                <span className="muted">
+                  {inFolders.length ? `· ${inFolders.map(f => f.name).join(', ')}` : '· chưa ở thư mục nào'}
+                  {foldersOpen ? ' (bấm để thêm/bỏ)' : ' (bấm để mở)'}
+                </span>
+              </button>
+              {foldersOpen && (
+                <div className="chips">
+                  {folders.map(f => {
+                    const on = (w.folderIds ?? []).includes(f.id!);
+                    return (
+                      <button key={f.id} className={`chip ${on ? 'on' : ''}`} style={{ opacity: 1 }} aria-pressed={on}
+                        onClick={() => pickInto(x => ({ folderIds: on ? (x.folderIds ?? []).filter(i => i !== f.id) : [...(x.folderIds ?? []), f.id!] }))}>
+                        📁 {f.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         <h2>Collocation</h2>
         <CollocationSuggest term={w.term} meaning={w.meaning} pos={w.pos} picked={w.collocations.map(c => c.phrase)} autoLoad={!!w.meaning.trim() && w.collocations.every(c => !c.phrase.trim())}
