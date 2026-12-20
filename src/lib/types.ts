@@ -1,7 +1,8 @@
 export type WordState = 'new' | 'remembering' | 'practicing' | 'mastered';
 export type Grade = 1 | 2 | 3 | 4;
 
-export interface Collocation { phrase: string; meaning: string }
+/** `pattern`: the pattern the phrase was picked from, e.g. "get + adj: trở nên". */
+export interface Collocation { phrase: string; meaning: string; pattern?: string }
 export interface ChosenSense { pos: string; vi: string; en?: string }
 export interface Example { en: string; vi: string }
 /** A related word form (word formation), e.g. efficient (adj) for efficiency. */
