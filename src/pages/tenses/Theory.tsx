@@ -1,27 +1,74 @@
-import { parseTheory } from '../../lib/tenses';
+import type { ReactNode } from 'react';
+import { parseTheory, type TheoryLine } from '../../lib/tenses';
 import { Speak } from '../../components/ui';
 
-/** The theory of a tense: headings, bullets, formulas, notes and examples (English + Vietnamese, with a speaker button). */
+/** A part of the theory under one "# heading": its sub-headed boxes (a, b, c...) and the lines outside them. */
+interface Section { title: string; intro: TheoryLine[]; groups: { title: string; lines: TheoryLine[] }[] }
+
+export function sectionsOf(lines: string[]): Section[] {
+  const out: Section[] = [];
+  for (const raw of lines) {
+    const l = parseTheory(raw);
+    if (l.kind === 'h1' || !out.length) out.push({ title: l.kind === 'h1' ? l.text : '', intro: [], groups: [] });
+    const s = out[out.length - 1];
+    if (l.kind === 'h1') continue;
+    if (l.kind === 'h2') s.groups.push({ title: l.text, lines: [] });
+    else if (s.groups.length) s.groups[s.groups.length - 1].lines.push(l);
+    else s.intro.push(l);
+  }
+  return out;
+}
+
+/** Lines in order, with consecutive formula lines framed together and consecutive bullets in one list. */
+function Lines({ lines }: { lines: TheoryLine[] }) {
+  const out: ReactNode[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.kind === 'formula' || l.kind === 'li') {
+      const run: string[] = [];
+      while (i < lines.length && lines[i].kind === l.kind) { run.push((lines[i] as { text: string }).text); i++; }
+      i--;
+      out.push(l.kind === 'formula'
+        ? <div key={i} className="tn-formula-box">{run.map((t, k) => <div key={k} className="tn-formula">{t}</div>)}</div>
+        : <ul key={i} className={`tn-list ${run.length > 3 ? 'wide' : ''}`}>{run.map((t, k) => <li key={k}>{t}</li>)}</ul>);
+      continue;
+    }
+    if (l.kind === 'ex') {
+      out.push(
+        <div key={i} className="tn-ex">
+          <div lang="en"><b>{l.en}</b> <Speak text={l.en} /></div>
+          {l.vi && <div className="muted small">{l.vi}</div>}
+        </div>,
+      );
+    } else if (l.kind === 'note') out.push(<div key={i} className="tn-note">⚠️ {l.text}</div>);
+    else out.push(<p key={i}>{l.text}</p>);
+  }
+  return <>{out}</>;
+}
+
+/**
+ * The theory of a tense. Each "# section" is a block; its sub-headings (a, b, c...) become boxes laid out
+ * two to a row on wide screens, so the panel is used edge to edge. Formulas are framed.
+ */
 export default function Theory({ lines }: { lines: string[] }) {
   return (
     <div className="panel tn-theory">
-      {lines.map((raw, i) => {
-        const l = parseTheory(raw);
-        switch (l.kind) {
-          case 'h1': return <h2 key={i}>{l.text}</h2>;
-          case 'h2': return <h3 key={i}>{l.text}</h3>;
-          case 'li': return <div key={i} className="tn-li">{l.text}</div>;
-          case 'formula': return <div key={i} className="tn-formula">{l.text}</div>;
-          case 'note': return <div key={i} className="tn-note">⚠️ {l.text}</div>;
-          case 'ex': return (
-            <div key={i} className="tn-ex">
-              <div lang="en"><b>{l.en}</b> <Speak text={l.en} /></div>
-              {l.vi && <div className="muted small">{l.vi}</div>}
+      {sectionsOf(lines).map((s, i) => (
+        <section key={i} className="tn-section">
+          {s.title && <h2>{s.title}</h2>}
+          <Lines lines={s.intro} />
+          {s.groups.length > 0 && (
+            <div className="tn-groups">
+              {s.groups.map((g, k) => (
+                <div key={k} className={`tn-group ${g.lines.some(l => l.kind === 'formula') ? 'full' : ''}`}>
+                  <h3>{g.title}</h3>
+                  <Lines lines={g.lines} />
+                </div>
+              ))}
             </div>
-          );
-          default: return <p key={i}>{l.text}</p>;
-        }
-      })}
+          )}
+        </section>
+      ))}
     </div>
   );
 }
