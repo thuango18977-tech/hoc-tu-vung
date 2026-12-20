@@ -97,3 +97,13 @@ describe('tensesIn edge words', () => {
     expect([...tensesIn("She's reading.")]).toEqual(['present-continuous']);
   });
 });
+
+describe('paragraph grading', () => {
+  it('runs the LanguageTool grader with no collocation', async () => {
+    const { gradeWithLanguageTool } = await import('../src/lib/grade');
+    const f = (async () => new Response(JSON.stringify({ matches: [{ message: 'Use "goes".', offset: 3, length: 2, replacements: [{ value: 'goes' }], rule: { id: 'X', issueType: 'grammar' } }] }), { status: 200 })) as typeof fetch;
+    const r = await gradeWithLanguageTool('He go to school every day. He likes it.', '', f);
+    expect(r.issues).toHaveLength(1);
+    expect(r.corrected).toBe('He goes to school every day. He likes it.');
+  });
+});
