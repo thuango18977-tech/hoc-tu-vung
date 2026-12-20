@@ -13,6 +13,7 @@ import Folders from './pages/Folders';
 import FolderView from './pages/FolderView';
 import Drill from './pages/Drill';
 import Grammar from './pages/Grammar';
+import TenseLesson from './pages/TenseLesson';
 import Mistakes from './pages/Mistakes';
 import SenseCheck from './pages/SenseCheck';
 import WordEdit from './pages/WordEdit';
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="/folders/:id" element={<FolderView />} />
           <Route path="/drill" element={<Drill />} />
           <Route path="/grammar" element={<Grammar />} />
+          <Route path="/grammar/tenses/:id" element={<TenseLesson />} />
           <Route path="/mistakes" element={<Mistakes />} />
           <Route path="/check" element={<SenseCheck />} />
           <Route path="/word/:id" element={<WordEdit />} />
