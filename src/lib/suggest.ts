@@ -7,10 +7,12 @@
 import { cachedFetch } from './httpcache';
 import { findSentences, humanVi } from './corpus';
 import { isNegative, positivity } from './tone';
+import { PLACES } from './patterns';
 import type { Collocation, Example, Word } from './types';
 
 export interface DatamuseWord { word: string; score?: number; tags?: string[] }
-export interface Suggestion { phrase: string; score: number }
+/** `side`: where the other word sits around the term; `tags`: its Datamuse part-of-speech tags (for grouping by pattern). */
+export interface Suggestion { phrase: string; score: number; side?: 'before' | 'after'; other?: string; tags?: string[] }
 type Fetch = typeof fetch;
 
 const STOP = new Set(('a an the this that these those its it his her their our your my of to and or but for in on at by with from as into onto ' +
@@ -26,10 +28,13 @@ const CONTENT_TAGS = new Set(['adj', 'n', 'v']);
 
 /** `before`: word placed in front of the term (adjective, noun or verb: "plastic deformation", "improve efficiency").
  *  `after`: word placed after the term; only nouns/adjectives ("load capacity"), not verbs ("load is", "load occurs"). */
-function isContent(w: DatamuseWord, side: 'before' | 'after'): boolean {
+function isContent(w: DatamuseWord, side: 'before' | 'after', verb = false): boolean {
   const word = w.word.toLowerCase();
   if (!/^[a-z][a-z-]*$/.test(word) || word.length < 2) return false;
+  // After a verb, an -ing or -ed form is its own pattern: "go swimming", "get married".
+  if (verb && side === 'after' && (w.tags ?? []).includes('v') && /..(ing|ed)$/.test(word) && !STOP.has(word)) return true;
   if (side === 'before' && PREP_BEFORE.has(word)) return true;
+  if (side === 'after' && PLACES.has(word)) return true; // "get home", "go abroad"
   if (STOP.has(word)) return false;
   const tags = (w.tags ?? []).filter(t => !t.startsWith('f:'));
   if (!tags.length || tags.includes('prop') || tags.includes('N')) return false; // Datamuse marks function words with "N"
@@ -43,13 +48,14 @@ function sameWord(a: string, term: string): boolean {
 }
 
 /** Combines Datamuse "words before" and "words after" the term into ranked phrases. */
-export function buildSuggestions(term: string, before: DatamuseWord[], after: DatamuseWord[], max = 15): Suggestion[] {
+export function buildSuggestions(term: string, before: DatamuseWord[], after: DatamuseWord[], max = 15, verb = false): Suggestion[] {
   const t = term.trim();
-  const out = new Map<string, number>();
-  const add = (phrase: string, score: number) => { const k = phrase.toLowerCase(); if (!out.has(k)) out.set(k, score); };
-  for (const w of before) if (isContent(w, 'before') && !sameWord(w.word, t)) add(`${w.word} ${t}`, w.score ?? 0);
-  for (const w of after) if (isContent(w, 'after') && !sameWord(w.word, t)) add(`${t} ${w.word}`, (w.score ?? 0) * 0.8);
-  return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([phrase, score]) => ({ phrase, score }));
+  const out = new Map<string, Suggestion>();
+  const tagsOf = (w: DatamuseWord) => (w.tags ?? []).filter(x => !x.startsWith('f:'));
+  const add = (s: Suggestion) => { const k = s.phrase.toLowerCase(); if (!out.has(k)) out.set(k, s); };
+  for (const w of before) if (isContent(w, 'before') && !sameWord(w.word, t)) add({ phrase: `${w.word} ${t}`, score: w.score ?? 0, side: 'before', other: w.word.toLowerCase(), tags: tagsOf(w) });
+  for (const w of after) if (isContent(w, 'after', verb) && !sameWord(w.word, t)) add({ phrase: `${t} ${w.word}`, score: (w.score ?? 0) * 0.8, side: 'after', other: w.word.toLowerCase(), tags: tagsOf(w) });
+  return [...out.values()].sort((a, b) => b.score - a.score).slice(0, max);
 }
 
 export interface TatoebaSentence { text: string; translations?: { text: string; lang: string }[] | { text: string; lang: string }[][] }
@@ -77,7 +83,7 @@ async function getJson(f: Fetch, url: string, timeoutMs = 0): Promise<any> {
 }
 
 /** Single words are queried directly; for a multi-word term we look at its edge words. */
-export async function fetchSuggestions(term: string, f: Fetch = cachedFetch): Promise<Suggestion[]> {
+export async function fetchSuggestions(term: string, f: Fetch = cachedFetch, verb = false, max = 15): Promise<Suggestion[]> {
   const t = term.trim();
   if (!t) return [];
   const parts = t.split(/\s+/);
@@ -86,7 +92,7 @@ export async function fetchSuggestions(term: string, f: Fetch = cachedFetch): Pr
     getJson(f, `${base}&rel_bgb=${encodeURIComponent(parts[0])}`),
     getJson(f, `${base}&rel_bga=${encodeURIComponent(parts[parts.length - 1])}`),
   ]);
-  return buildSuggestions(t, before, after);
+  return buildSuggestions(t, before, after, max, verb);
 }
 
 export async function fetchExample(phrase: string, f: Fetch = cachedFetch): Promise<Example | null> {

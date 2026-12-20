@@ -168,7 +168,7 @@ export default function WordEdit() {
         )}
 
         <h2>Collocation</h2>
-        <CollocationSuggest term={w.term} meaning={w.meaning} picked={w.collocations.map(c => c.phrase)} autoLoad={!!w.meaning.trim() && w.collocations.every(c => !c.phrase.trim())}
+        <CollocationSuggest term={w.term} meaning={w.meaning} pos={w.pos} picked={w.collocations.map(c => c.phrase)} autoLoad={!!w.meaning.trim() && w.collocations.every(c => !c.phrase.trim())}
           onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
         <PhrasalSuggest term={w.term} forms={forms} picked={w.collocations.map(c => c.phrase)}
           onPick={(c, ex) => pickInto(x => addPicked(x, c, ex))} />
@@ -178,6 +178,7 @@ export default function WordEdit() {
             <input type="text" placeholder="nghĩa" value={c.meaning} onChange={e => set({ collocations: w.collocations.map((x, j) => j === i ? { ...x, meaning: e.target.value } : x) })} />
             <button className="icon-btn" aria-label="Xóa" onClick={() => set({ collocations: w.collocations.filter((_, j) => j !== i) })}>✕</button>
           </div>
+          {c.pattern && <div className="tiny muted">Mẫu: <span className="pattern-tag">{c.pattern}</span></div>}
           <FrameHint phrase={c.phrase} own={w.examples.map(e => e.en)} />
           <ExampleFor word={w} phrase={c.phrase} kind={isPhrasalVerb(c.phrase) ? 'pv' : 'coll'} busy={filling} />
         </div>))}

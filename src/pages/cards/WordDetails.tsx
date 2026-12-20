@@ -18,7 +18,7 @@ export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?:
           <h2>Collocation</h2>
           <ul className="colls">
             {word.collocations.map((c, i) => (
-              <li key={i}><FramedPhrase phrase={c.phrase} own={word.examples.map(e => e.en)} /><SuspectBadge phrase={c.phrase} /> <Speak text={c.phrase} /> <span className="muted">— {c.meaning}</span></li>
+              <li key={i}><FramedPhrase phrase={c.phrase} own={word.examples.map(e => e.en)} /><SuspectBadge phrase={c.phrase} /> <Speak text={c.phrase} /> <span className="muted">— {c.meaning}</span>{c.pattern && <span className="pattern-tag">{c.pattern}</span>}</li>
             ))}
           </ul>
         </div>

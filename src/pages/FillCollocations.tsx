@@ -50,7 +50,7 @@ export default function FillCollocations() {
           <div><span style={{ fontSize: 26, fontWeight: 700 }}>{w.term}</span> <Speak text={w.term} /> <span className="muted">— {w.meaning}</span></div>
           <Link className="small" to={`/word/${w.id}`}>Sửa chi tiết</Link>
         </div>
-        <CollocationSuggest key={w.id} term={w.term} meaning={w.meaning} picked={w.collocations.map(c => c.phrase)} autoLoad
+        <CollocationSuggest key={w.id} term={w.term} meaning={w.meaning} pos={w.pos} picked={w.collocations.map(c => c.phrase)} autoLoad
           onPick={(c, ex) => update(x => addPicked(x, c, ex))} />
         <PhrasalSuggest key={`p${w.id}`} term={w.term} forms={w.forms ?? []} picked={w.collocations.map(c => c.phrase)}
           onPick={(c, ex) => update(x => addPicked(x, c, ex))} />

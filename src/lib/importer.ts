@@ -20,7 +20,7 @@ export function parseVocabJson(text: string): { deck: string; words: ImportWord[
     if (!term || !meaning) continue;
     const collocations: Collocation[] = (Array.isArray(w.collocations) ? w.collocations : [])
       .filter((c: any) => str(c?.phrase))
-      .map((c: any) => ({ phrase: str(c.phrase)!, meaning: str(c.meaning) ?? '' }));
+      .map((c: any) => ({ phrase: str(c.phrase)!, meaning: str(c.meaning) ?? '', ...(str(c.pattern) ? { pattern: str(c.pattern)! } : {}) }));
     const examples: Example[] = (Array.isArray(w.examples) ? w.examples : [])
       .filter((e: any) => str(e?.en))
       .map((e: any) => ({ en: str(e.en)!, vi: str(e.vi) ?? '' }));
