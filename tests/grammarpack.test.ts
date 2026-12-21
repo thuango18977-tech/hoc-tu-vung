@@ -51,3 +51,13 @@ describe('worksheet table', () => {
     expect(() => parsePack(lesson(['a, b']))).toThrow(/bảng/);
   });
 });
+
+describe('lesson groups', () => {
+  it('lists sentence lessons under their own heading and unknown groups under tenses', async () => {
+    const { groupOf, GROUP_LABEL } = await import('../src/lib/tenses');
+    expect(GROUP_LABEL.sentence).toBe('Cấu trúc câu');
+    expect(groupOf({ group: 'sentence' })).toBe('sentence');
+    expect(groupOf({})).toBe('tenses');
+    expect(groupOf({ group: 'other' as never })).toBe('tenses');
+  });
+});

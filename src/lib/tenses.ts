@@ -48,8 +48,12 @@ export interface Essay {
   guide: string[];
   words: [number, number];
 }
-export type LessonGroup = 'parts' | 'tenses';
-export const GROUP_LABEL: Record<LessonGroup, string> = { parts: 'Từ loại', tenses: 'Các thì' };
+export type LessonGroup = 'parts' | 'tenses' | 'sentence';
+export const GROUP_LABEL: Record<LessonGroup, string> = { parts: 'Từ loại', tenses: 'Các thì', sentence: 'Cấu trúc câu' };
+/** The group a lesson is listed under; a missing or unknown group (e.g. from an older or newer pack) falls back to "tenses". */
+export function groupOf(l: Pick<Lesson, 'group'>): LessonGroup {
+  return l.group && l.group in GROUP_LABEL ? l.group : 'tenses';
+}
 
 /**
  * One grammar lesson (a unit of the book). The app bundles its own lessons for the 8 tenses; the user can import
