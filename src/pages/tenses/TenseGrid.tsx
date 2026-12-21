@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { GROUP_LABEL, loadProgress, tenseDone, type Lesson, type LessonGroup } from '../../lib/tenses';
+import { GROUP_LABEL, groupOf, loadProgress, tenseDone, type Lesson, type LessonGroup } from '../../lib/tenses';
 
 /** The grammar lessons as cards, in groups (Từ loại, Các thì), each with its formula and how much is done. */
 export default function TenseGrid({ lessons }: { lessons: Lesson[] }) {
   const p = loadProgress();
-  const groups = (['parts', 'tenses'] as LessonGroup[]).map(g => [g, lessons.filter(l => (l.group ?? 'tenses') === g)] as const).filter(([, ls]) => ls.length);
+  const groups = (Object.keys(GROUP_LABEL) as LessonGroup[]).map(g => [g, lessons.filter(l => groupOf(l) === g)] as const).filter(([, ls]) => ls.length);
   return (
     <div className="stack">
       {groups.map(([g, ls]) => (
