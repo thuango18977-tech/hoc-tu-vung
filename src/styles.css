@@ -546,6 +546,13 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .tn-opt:disabled { cursor: default; }
 .tn-letter { font-size: 12px; font-weight: 750; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
 .tn-passage p { margin: 0 0 10px; line-height: 1.75; }
-.tn-note-box { font-style: italic; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 12px 16px; }
+.tn-note-box { font-style: italic; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 12px 16px; white-space: pre-line; }
 .tn-warn { color: var(--orange); }
 .tn-good { color: var(--good); }
+.tn-group-title { font-size: 18px; margin: 4px 0 0; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tn-src { font-size: 12px; font-weight: 650; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; margin-left: auto; margin-right: 6px; }
+.tn-pack { background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--radius); padding: 8px 12px; }
+.tn-table-wrap { overflow-x: auto; margin: 8px 0; }
+.tn-table { border-collapse: collapse; width: 100%; font-size: 15px; border: 2px solid var(--accent-fill); border-radius: var(--radius); }
+.tn-table th { background: var(--accent-soft); color: var(--accent); text-align: left; font-weight: 700; }
+.tn-table th, .tn-table td { border: 1px solid var(--line-strong); padding: 6px 10px; vertical-align: top; }

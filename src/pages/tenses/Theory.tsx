@@ -33,6 +33,21 @@ function Lines({ lines }: { lines: TheoryLine[] }) {
         : <ul key={i} className={`tn-list ${run.length > 3 ? 'wide' : ''}`}>{run.map((t, k) => <li key={k}>{t}</li>)}</ul>);
       continue;
     }
+    if (l.kind === 'row') {
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].kind === 'row') { rows.push((lines[i] as { cells: string[] }).cells); i++; }
+      i--;
+      const [head, ...body] = rows;
+      out.push(
+        <div key={i} className="tn-table-wrap">
+          <table className="tn-table">
+            <thead><tr>{head.map((c, k) => <th key={k}>{c}</th>)}</tr></thead>
+            <tbody>{body.map((r, k) => <tr key={k}>{r.map((c, m) => <td key={m}>{c}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
     if (l.kind === 'ex') {
       out.push(
         <div key={i} className="tn-ex">
@@ -60,7 +75,7 @@ export default function Theory({ lines }: { lines: string[] }) {
           {s.groups.length > 0 && (
             <div className="tn-groups">
               {s.groups.map((g, k) => (
-                <div key={k} className={`tn-group ${g.lines.some(l => l.kind === 'formula') ? 'full' : ''}`}>
+                <div key={k} className={`tn-group ${g.lines.some(l => l.kind === 'formula' || l.kind === 'row') ? 'full' : ''}`}>
                   <h3>{g.title}</h3>
                   <Lines lines={g.lines} />
                 </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { importIntoDeck, parseQuizletText, parseVocabJson } from '../lib/importer';
+import { isGrammarPack, parsePack, savePack } from '../lib/grammarpack';
 import type { ImportWord } from '../lib/types';
 
 interface Preview { deck: string; words: ImportWord[]; errors: { line: number; text: string }[] }
@@ -16,6 +17,15 @@ export default function Import() {
   const show = (p: Preview) => { setPreview(p); setDeck(p.deck); setError(''); setResult(''); };
 
   const fromJson = (text: string) => {
+    let raw: unknown = null;
+    try { raw = JSON.parse(text); } catch { /* parseVocabJson reports it */ }
+    if (isGrammarPack(raw)) {
+      try {
+        const p = parsePack(text);
+        void savePack(p).then(() => { setPreview(null); setError(''); setResult(`Đã nhập ${p.lessons.length} bài ngữ pháp từ "${p.title}". Mở trang Ngữ pháp → Bài học để học. Nội dung chỉ lưu trên máy này.`); });
+      } catch (e) { setError((e as Error).message); setPreview(null); }
+      return;
+    }
     try { const r = parseVocabJson(text); show({ ...r, errors: [] }); }
     catch (e) { setError((e as Error).message); setPreview(null); }
   };
@@ -52,7 +62,7 @@ export default function Import() {
         <textarea value={paste} onChange={e => setPaste(e.target.value)} placeholder={'tolerance\tdung sai\nstiffness\tđộ cứng'} />
         <div><button className="btn" disabled={!paste.trim()} onClick={fromPaste}>Xem trước</button></div>
       </div>
-      {error && <div className="warn">{error}</div>}
+      {error && <div className="warn" style={{ whiteSpace: 'pre-line' }}>{error}</div>}
       {preview && (
         <div className="panel stack">
           <div className="row spread">

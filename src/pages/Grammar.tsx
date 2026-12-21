@@ -5,6 +5,8 @@ import { listFolders } from '../lib/folders';
 import { pickWords, type DrillSource } from '../lib/drill';
 import GrammarPractice from './grammar/GrammarPractice';
 import TenseGrid from './tenses/TenseGrid';
+import { useLessons } from './tenses/useLessons';
+import { removePack } from '../lib/grammarpack';
 
 /**
  * /grammar: two parts — the 8 tenses (theory + exercises, /grammar/tenses/:id) and practice with the example sentences
@@ -17,12 +19,13 @@ export default function Grammar() {
   const words = useLiveQuery(() => db.words.toArray(), []);
   const folders = useLiveQuery(() => listFolders(), []);
   const decks = useLiveQuery(() => db.decks.toArray(), []);
+  const lessons = useLessons();
   if (!words || !folders || !decks) return null;
 
   const tab = params.get('tab') === 'words' || params.get('folder') || params.get('deck') ? 'words' : 'tenses';
   const tabs = (
     <div className="seg" role="tablist">
-      <button role="tab" aria-selected={tab === 'tenses'} className={tab === 'tenses' ? 'on' : ''} onClick={() => setParams({}, { replace: true })}>Các thì</button>
+      <button role="tab" aria-selected={tab === 'tenses'} className={tab === 'tenses' ? 'on' : ''} onClick={() => setParams({}, { replace: true })}>Bài học</button>
       <button role="tab" aria-selected={tab === 'words'} className={tab === 'words' ? 'on' : ''} onClick={() => setParams({ tab: 'words' }, { replace: true })}>Luyện câu theo từ của bạn</button>
     </div>
   );
@@ -30,8 +33,15 @@ export default function Grammar() {
     <div className="stack">
       <h1 style={{ margin: 0 }}>Ngữ pháp</h1>
       {tabs}
-      <p className="muted small" style={{ margin: 0 }}>8 thì cơ bản theo bố cục sách "Tiếng Anh cho người bắt đầu" (Unit 5–12): lý thuyết, bài tập ngữ pháp, đọc hiểu và viết. Nội dung được viết lại riêng cho web này.</p>
-      <TenseGrid />
+      {lessons?.pack ? (
+        <div className="row spread small tn-pack">
+          <span>📖 Đang dùng nội dung từ <b>{lessons.pack.title}</b> ({lessons.pack.lessons.length} bài, chỉ lưu trên máy này).</span>
+          <button className="btn small-btn" onClick={() => { if (confirm('Gỡ nội dung sách khỏi máy này? Các bài sẽ trở về bản tự viết. Điểm đã làm vẫn giữ.')) void removePack(); }}>Gỡ</button>
+        </div>
+      ) : (
+        <p className="muted small" style={{ margin: 0 }}>Lý thuyết, bài tập ngữ pháp, đọc hiểu và viết theo bố cục sách "Tiếng Anh cho người bắt đầu". Bạn có file bài học riêng? Nhập ở trang <Link to="/import">Nhập</Link>.</p>
+      )}
+      {lessons && <TenseGrid lessons={lessons.lessons} />}
     </div>
   );
 
