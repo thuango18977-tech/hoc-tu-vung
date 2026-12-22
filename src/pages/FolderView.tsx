@@ -141,7 +141,7 @@ export default function FolderView() {
           <button className="btn small-btn" onClick={() => setAdding(a => !a)}>{adding ? 'Đóng' : '+ Thêm từ'}</button>
         </div>
         {inFolder.length ? (
-          <table>
+          <table className="table-2">
             <tbody>
               {inFolder.map(w => (
                 <tr key={w.id} className="click" onClick={() => nav(`/word/${w.id}/learn`)}>

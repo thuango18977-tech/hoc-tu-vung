@@ -62,16 +62,22 @@ export default function Stats() {
         <div className="panel stat"><div className="n">{Math.floor(totalMin / 60)}h{String(totalMin % 60).padStart(2, '0')}</div><div className="l">Tổng giờ học</div></div>
         <div className="panel stat"><div className="n">{act.length}</div><div className="l">Ngày đã học</div></div>
       </div>
-      <h2>Số phút học 30 ngày gần nhất</h2>
-      <div className="panel"><Bars data={last30} /></div>
+      <div className="stack cols-2">
+        <section className="stack">
+          <h2>Số phút học 30 ngày gần nhất</h2>
+          <div className="panel"><Bars data={last30} /></div>
+        </section>
+        <section className="stack">
+          <h2>Từ theo trạng thái</h2>
+          <div className="panel">
+            <table><tbody>
+              {STATES.map(s => <tr key={s}><td>{STATE_LABEL[s]}</td><td style={{ textAlign: 'right' }}><b>{data.words.filter(w => w.state === s).length}</b></td></tr>)}
+            </tbody></table>
+          </div>
+        </section>
+      </div>
       <h2>Các ngày đã học trong năm</h2>
       <div className="panel"><Heatmap days={new Set(act)} today={today} /></div>
-      <h2>Từ theo trạng thái</h2>
-      <div className="panel">
-        <table><tbody>
-          {STATES.map(s => <tr key={s}><td>{STATE_LABEL[s]}</td><td style={{ textAlign: 'right' }}><b>{data.words.filter(w => w.state === s).length}</b></td></tr>)}
-        </tbody></table>
-      </div>
     </div>
   );
 }

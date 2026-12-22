@@ -48,7 +48,7 @@ export default function Mistakes() {
         Các từ bạn hay sai nhất: số lần sai khi luyện (trắc nghiệm, gõ nghĩa, nghe chép, speaking, đọc hiểu, hội thoại) cộng số lần bấm <b>Quên</b> khi ôn.
         Bấm <b>Đã nhớ</b> để bỏ một từ khỏi danh sách; nếu sau này sai lại, từ sẽ quay lại.
       </p>
-      <div className="panel stack">
+      <div className="panel stack setup-cols">
         <div>
           <div className="field-label">Từ trong</div>
           <select value={folderId ?? ''} onChange={e => setParams(e.target.value ? { folder: e.target.value } : {}, { replace: true })}>

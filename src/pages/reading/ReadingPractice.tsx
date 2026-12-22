@@ -51,6 +51,7 @@ export default function ReadingPractice({ words, pool, title, onExit, exitLabel 
         <span><b>{title}</b> · {passage.sentences.length} câu, {questions.length} câu hỏi</span>
         <span>{phase === 'quiz' && <>{run.idx + 1}/{questions.length} · </>}<a href="#" onClick={e => { e.preventDefault(); onExit(); }}>Dừng</a></span>
       </div>
+      <div className={`stack ${phase === 'read' ? '' : 'cols-2'}`}>
       <div className="panel stack">
         <div className="row spread">
           <b>Đoạn văn</b>
@@ -90,6 +91,7 @@ export default function ReadingPractice({ words, pool, title, onExit, exitLabel 
           {n <= passage.sentences.length && <div className="small muted">Thư mục có {n} từ có câu ví dụ, nên đoạn mới sẽ dùng lại các câu này theo thứ tự khác.</div>}
         </div>
       )}
+      </div>
     </div>
   );
 }

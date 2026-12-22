@@ -50,6 +50,7 @@ export default function FillCollocations() {
           <div><span style={{ fontSize: 26, fontWeight: 700 }}>{w.term}</span> <Speak text={w.term} /> <span className="muted">— {w.meaning}</span></div>
           <Link className="small" to={`/word/${w.id}`}>Sửa chi tiết</Link>
         </div>
+        <div className="stack cols-2 suggest-cols">
         <CollocationSuggest key={w.id} term={w.term} meaning={w.meaning} pos={w.pos} picked={w.collocations.map(c => c.phrase)} autoLoad
           onPick={(c, ex) => update(x => addPicked(x, c, ex))} />
         <PhrasalSuggest key={`p${w.id}`} term={w.term} forms={w.forms ?? []} picked={w.collocations.map(c => c.phrase)}
@@ -58,6 +59,7 @@ export default function FillCollocations() {
           autoLoad onAddForm={f => update(x => ({ forms: addForm(x.forms, f) }))}
           onAddSynonym={s => update(x => ({ synonyms: addWord(x.synonyms, s) }))}
           onAddAntonym={a => update(x => ({ antonyms: addWord(x.antonyms, a) }))} />
+        </div>
         {(w.forms?.length || w.synonyms?.length || w.antonyms?.length) ? (
           <div className="small">
             {w.forms?.length ? <div>Dạng từ: {w.forms.map(f => `${f.word} (${f.pos})`).join(', ')}</div> : null}

@@ -28,7 +28,7 @@ export default function TenseLesson() {
   const scored = () => refresh(x => x + 1);
 
   return (
-    <div className="stack page-wide">
+    <div className="stack">
       <Link to="/grammar" className="small">← Ngữ pháp · Bài học</Link>
       <div className="row spread">
         <div>

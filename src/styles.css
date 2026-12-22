@@ -60,11 +60,9 @@ a:hover { text-decoration-thickness: 2px; }
 .nav a:hover { background: var(--hover); color: var(--text); }
 .nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
 .nav a.active::before { content: ''; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent-fill); }
-.main { padding: 40px 48px; }
-.content { max-width: 800px; margin: 0 auto; }
-/* Pages that use the whole window instead of the 800px reading column. */
-.content:has(.page-wide) { max-width: 1760px; }
-@media (min-width: 761px) { .main:has(.page-wide) { padding-inline: 32px; } }
+.main { padding: 40px 32px; min-width: 0; }
+/* Every page uses the whole window (user's choice, 2026-12-22); the cap only matters on very large monitors. */
+.content { max-width: 1760px; margin: 0 auto; }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 24px; }
 h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 30px 0 12px; }
 h3 { font-weight: 700; }
@@ -531,8 +529,9 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .tn-questions { margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 14px; }
 .tn-questions > li { padding-left: 4px; }
 @media (min-width: 1200px) {
-  .page-wide > .tn-sheet .tn-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 56px; }
-  .page-wide > .tn-sheet .tn-questions > li:only-child { grid-column: 1 / -1; }
+  .tn-sheet .tn-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 56px; }
+  .tn-sheet .tn-questions > li:only-child { grid-column: 1 / -1; }
+  .tn-reading .tn-questions { grid-template-columns: minmax(0, 1fr); }
 }
 /* Passage and its questions side by side on wide windows; the passage stays in view while answering. */
 .tn-reading { display: grid; gap: 16px; align-items: start; }
@@ -571,3 +570,44 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .tn-table { border-collapse: collapse; width: 100%; font-size: 15px; border: 2px solid var(--accent-fill); border-radius: var(--radius); }
 .tn-table th { background: var(--accent-soft); color: var(--accent); text-align: left; font-weight: 700; }
 .tn-table th, .tn-table td { border: 1px solid var(--line-strong); padding: 6px 10px; vertical-align: top; }
+
+/* ---------- Wide windows: every page fills the width with columns instead of long lines ---------- */
+.flow-2 > * { break-inside: avoid; margin-bottom: 20px; }
+.gr-kinds, .wp-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1200px) {
+  .cols-2, .setup-cols, .word-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; align-items: start; }
+  .stack.cols-2 > *, .stack.setup-cols > *, .stack.word-details > * { margin-top: 0; }
+  .cols-2 > :only-child, .setup-cols > .row, .setup-cols > .warn, .setup-cols > :only-child, .word-details > .full { grid-column: 1 / -1; }
+  .word-details { gap: 8px 48px; }
+  .word-details h2 { margin-top: 8px; }
+  .flow-2 { columns: 2; column-gap: 20px; }
+  .flow-2 h2, .cols-2 > section > h2 { margin-top: 0; }
+  .mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gr-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .table-2, .table-2 > tbody { display: grid; }
+  .table-2 > tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .table-2 tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto 48px; align-items: center; border-bottom: 1px solid var(--line); }
+  .table-2 td { border-bottom: 0; }
+  .pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 480px; }
+  .pick-list > .muted { grid-column: 1 / -1; }
+  /* Study cards also use the height, with bigger text to match. */
+  .card { min-height: clamp(320px, 58vh, 600px); padding: 32px 40px; }
+  .card .term { font-size: 52px; }
+  .card .prompt { font-size: 34px; }
+  .card .choice { padding-top: 20px; padding-bottom: 20px; font-size: 18px; }
+  .dl-cols > .dl-chat { max-height: 62vh; }
+}
+@media (min-width: 1400px) {
+  .word-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edit-cols, .dl-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 48px; align-items: start; }
+  .stack.edit-cols > *, .stack.dl-cols > * { margin-top: 0; }
+  .edit-cols .ex-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; }
+  .edit-cols .ex-edit > input { grid-column: 1; }
+  .edit-cols .ex-edit > .pill { grid-area: 1 / 2 / 3; }
+  .edit-cols .ex-edit > .icon-btn { grid-area: 1 / 3 / 3; }
+  .edit-cols .word-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edit-cols > .stack > h2:first-child { margin-top: 0; }
+  .dl-cols > :only-child { grid-column: 1 / -1; }
+  .dl-cols > .dl-turn { border-top: 0; border-left: 1px dashed var(--line); padding: 0 0 0 24px; }
+}

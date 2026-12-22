@@ -50,6 +50,7 @@ export default function Import() {
     <div className="stack">
       <div className="row spread"><h1 style={{ margin: 0 }}>Nhập từ vựng</h1><Link className="btn" to="/word/new">+ Thêm từng từ</Link></div>
       {result && <div className="panel" style={{ borderColor: 'var(--good)' }}>{result} {missing > 0 ? <><Link to="/fill">Chọn collocation gợi ý cho {missing} từ</Link> · </> : null}<Link to="/">Học ngay</Link></div>}
+      <div className="stack cols-2">
       <div className="panel stack">
         <div><b>Cách 1: File từ Claude</b> <span className="muted small">(file .json có collocation và ví dụ)</span></div>
         <div className="row">
@@ -61,6 +62,7 @@ export default function Import() {
         <div><b>Cách 2: Dán văn bản Export của Quizlet</b> <span className="muted small">(chỉ có từ và nghĩa; sau khi nhập, web sẽ gợi ý collocation để bạn chọn)</span></div>
         <textarea value={paste} onChange={e => setPaste(e.target.value)} placeholder={'tolerance\tdung sai\nstiffness\tđộ cứng'} />
         <div><button className="btn" disabled={!paste.trim()} onClick={fromPaste}>Xem trước</button></div>
+      </div>
       </div>
       {error && <div className="warn" style={{ whiteSpace: 'pre-line' }}>{error}</div>}
       {preview && (
