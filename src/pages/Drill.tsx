@@ -53,7 +53,7 @@ export default function Drill() {
       {!words.length ? (
         <div className="panel">Chưa có từ nào. <Link to="/import">Nhập bộ từ</Link> trước nhé.</div>
       ) : (
-        <div className="panel stack">
+        <div className="panel stack setup-cols">
           <div>
             <div className="field-label">Học từ</div>
             <select value={srcValue} onChange={e => setSource(e.target.value)}>

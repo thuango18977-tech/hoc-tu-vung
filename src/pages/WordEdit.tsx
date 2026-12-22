@@ -122,6 +122,8 @@ export default function WordEdit() {
     <div className="stack">
       <div className="row spread"><h1 style={{ margin: 0 }}>{isNew ? 'Thêm từ mới' : 'Sửa từ'}</h1>{!isNew && <div className="row" style={{ gap: 8 }}><StatePill state={w.state} /><button className="btn primary" onClick={() => nav(`/word/${id}/learn`)}>🎯 Luyện từ này</button></div>}</div>
       <div className="panel stack">
+        <div className="stack edit-cols">
+        <div className="stack">
         {isNew && (
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             <label style={{ flex: 1 }}>Vào bộ
@@ -202,9 +204,11 @@ export default function WordEdit() {
         </div>))}
         <div><button className="btn" onClick={() => set({ collocations: [...w.collocations, { phrase: '', meaning: '' }] })}>+ Thêm collocation</button></div>
 
+        </div>
+        <div className="stack">
         <h2>Ví dụ</h2>
         {w.examples.map((x, i) => (
-          <div className="row" style={{ flexWrap: 'nowrap' }} key={i}>
+          <div className="row ex-edit" style={{ flexWrap: 'nowrap' }} key={i}>
             <input type="text" placeholder="câu tiếng Anh" value={x.en} onChange={e => set({ examples: w.examples.map((y, j) => j === i ? { ...y, en: e.target.value } : y) })} />
             <input type="text" placeholder="dịch" value={x.vi} onChange={e => set({ examples: w.examples.map((y, j) => j === i ? { ...y, vi: e.target.value } : y) })} />
             {x.en.trim() && isNegativeExample(x, w.term) && (
@@ -234,6 +238,8 @@ export default function WordEdit() {
         <div><button className="btn" onClick={() => set({ forms: [...forms, { word: '', pos: '', meaning: '' }] })}>+ Thêm dạng từ</button></div>
         <WordList label="Đồng nghĩa" words={synonyms} onChange={v => set({ synonyms: v })} />
         <WordList label="Trái nghĩa" words={antonyms} onChange={v => set({ antonyms: v })} />
+        </div>
+        </div>
 
         <div className="row spread" style={{ marginTop: 20 }}>
           {isNew ? <span /> : <button className="btn bad" onClick={remove}>Xóa từ</button>}

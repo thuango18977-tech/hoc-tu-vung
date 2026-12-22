@@ -85,6 +85,7 @@ export default function DialoguePractice({ words, title, onExit, exitLabel = 'Vá
       </div>
       <div className="panel stack">
         <div className="ls-situation">ðŸŽ¬ {dlg.scenario.setting}</div>
+        <div className="stack dl-cols">
         <div className="dl-chat">
           {dlg.turns.slice(0, Math.min(pos + 1, dlg.turns.length)).map((t, i) => t.who === 'partner' ? (
             <div key={i} className="dl-bubble them">
@@ -109,6 +110,7 @@ export default function DialoguePractice({ words, title, onExit, exitLabel = 'Vá
         {turn?.who === 'you' && replies[pos] && (
           <AfterReply ok={replies[pos].grade.ok} onRetry={() => setReplies(r => { const n = { ...r }; delete n[pos]; return n; })} onNext={() => setPos(p => p + 1)} />
         )}
+        </div>
       </div>
       {finished && (
         <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>

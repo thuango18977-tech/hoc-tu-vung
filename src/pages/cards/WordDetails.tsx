@@ -5,9 +5,9 @@ import { warmExamples } from '../../lib/tone';
 
 export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?: boolean }) {
   return (
-    <div className="stack">
+    <div className="stack word-details">
       {!hideTerm && (
-        <div>
+        <div className="full">
           <div className="row"><span className="term">{word.term}</span><Speak text={word.term} /></div>
           <div className="muted">{[word.ipa, word.pos].filter(Boolean).join(' · ')}</div>
           <div style={{ fontSize: 20 }}>{word.meaning}</div>
@@ -22,7 +22,7 @@ export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?:
             ))}
           </ul>
         </div>
-      ) : <div className="muted small">Từ này chưa có collocation. Bạn có thể thêm trong mục Bộ từ.</div>}
+      ) : <div className="muted small full">Từ này chưa có collocation. Bạn có thể thêm trong mục Bộ từ.</div>}
       {(word.forms?.length || word.synonyms?.length || word.antonyms?.length) ? (
         <div>
           <h2>Word formation</h2>

@@ -47,12 +47,14 @@ export default function TenseLesson() {
       {tab === 'theory' && <Theory lines={t.theory} />}
       {tab === 'exercises' && t.exercises.map(s => <Worksheet key={`${t.id}/${s.id}`} tense={t.id} sheetKey={s.id} sheet={s} onScored={scored} />)}
       {tab === 'reading' && t.reading.map(r => (
-        <div key={`${t.id}/${r.id}`} className="stack">
+        <div key={`${t.id}/${r.id}`} className="tn-reading">
           <section className="panel tn-passage">
             <h3 style={{ marginTop: 0 }}>{r.title}</h3>
             {r.passage.split('\n').map((p, k) => <p key={k} lang="en">{p}</p>)}
           </section>
-          {r.tasks.map(s => <Worksheet key={`${t.id}/${r.id}/${s.id}`} tense={t.id} sheetKey={`${r.id}/${s.id}`} sheet={s} onScored={scored} />)}
+          <div className="stack">
+            {r.tasks.map(s => <Worksheet key={`${t.id}/${r.id}/${s.id}`} tense={t.id} sheetKey={`${r.id}/${s.id}`} sheet={s} onScored={scored} />)}
+          </div>
         </div>
       ))}
       {tab === 'writing' && (

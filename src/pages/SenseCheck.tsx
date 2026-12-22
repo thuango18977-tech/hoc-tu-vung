@@ -43,6 +43,7 @@ export default function SenseCheck() {
       </div>
       {!list.length && <div className="panel">Không thấy chỗ nào đáng ngờ. 🎉</div>}
       {list.length > 0 && <div className="small"><b>{total}</b> chỗ cần xem ở <b>{list.length}</b> từ.</div>}
+      <div className="stack cols-2">
       {list.map(({ word, issues }) => (
         <div key={word.id} className="panel stack" style={{ gap: 8 }}>
           <div className="row spread">
@@ -64,6 +65,7 @@ export default function SenseCheck() {
           ))}
         </div>
       ))}
+      </div>
     </div>
   );
 }
