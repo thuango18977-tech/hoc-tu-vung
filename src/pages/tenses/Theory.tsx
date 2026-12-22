@@ -63,7 +63,7 @@ function Lines({ lines }: { lines: TheoryLine[] }) {
 
 /**
  * The theory of a tense. Each "# section" is a block; its sub-headings (a, b, c...) become boxes laid out
- * two to a row on wide screens, so the panel is used edge to edge. Formulas are framed.
+ * up to three to a row on wide screens, so the panel is used edge to edge. Formulas are framed.
  */
 export default function Theory({ lines }: { lines: string[] }) {
   return (

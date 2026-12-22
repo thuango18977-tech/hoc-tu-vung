@@ -62,6 +62,9 @@ a:hover { text-decoration-thickness: 2px; }
 .nav a.active::before { content: ''; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent-fill); }
 .main { padding: 40px 48px; }
 .content { max-width: 800px; margin: 0 auto; }
+/* Pages that use the whole window instead of the 800px reading column. */
+.content:has(.page-wide) { max-width: 1760px; }
+@media (min-width: 761px) { .main:has(.page-wide) { padding-inline: 32px; } }
 h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 24px; }
 h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 30px 0 12px; }
 h3 { font-weight: 700; }
@@ -502,9 +505,11 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .tn-theory { display: flex; flex-direction: column; gap: 26px; }
 .tn-theory h2 { font-size: 20px; margin: 0 0 12px; color: var(--accent); }
 .tn-section > :last-child { margin-bottom: 0; }
-.tn-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.tn-groups > .tn-group:last-child:nth-child(odd), .tn-group.full { grid-column: 1 / -1; }
-@media (max-width: 760px) { .tn-groups { grid-template-columns: 1fr; } .tn-theory.panel { padding: 16px; } .tn-group { padding: 10px 12px; } }
+.tn-groups { display: flex; flex-wrap: wrap; gap: 14px; }
+/* Up to three boxes to a row, never narrower than 340px; a short last row stretches to fill the panel. */
+.tn-groups > .tn-group { flex: 1 1 max(340px, (100% - 28px) / 3); min-width: 0; }
+.tn-groups > .tn-group.full { flex-basis: 100%; }
+@media (max-width: 760px) { .tn-groups > .tn-group { flex-basis: 100%; } .tn-theory.panel { padding: 16px; } .tn-group { padding: 10px 12px; } }
 .tn-group { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); padding: 12px 16px; }
 .tn-group > * + * { margin-top: 8px; }
 .tn-group h3 { font-size: 16px; margin: 0; color: var(--orange); }
@@ -525,6 +530,16 @@ mark.mk-pv { background: var(--orange-soft); color: var(--orange); }
 .tn-example { background: var(--panel-2); border: 1px dashed var(--line-strong); padding: 8px 12px; border-radius: var(--radius-sm); }
 .tn-questions { margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 14px; }
 .tn-questions > li { padding-left: 4px; }
+@media (min-width: 1200px) {
+  .page-wide > .tn-sheet .tn-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 56px; }
+  .page-wide > .tn-sheet .tn-questions > li:only-child { grid-column: 1 / -1; }
+}
+/* Passage and its questions side by side on wide windows; the passage stays in view while answering. */
+.tn-reading { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1200px) {
+  .tn-reading { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tn-reading > .tn-passage { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+}
 .tn-questions > li::marker { font-weight: 700; color: var(--muted); }
 .tn-questions > li.ok::marker { color: var(--good); }
 .tn-questions > li.bad::marker { color: var(--bad); }
