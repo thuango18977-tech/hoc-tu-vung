@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import QuizCard, { AUTO_NEXT_MS } from '../src/pages/drill/QuizCard';
+import QuizCard from '../src/pages/drill/QuizCard';
+import { NEXT_MS } from '../src/lib/motion';
 import type { QuizQuestion } from '../src/lib/drill';
 
 vi.mock('../src/lib/speech', async (orig) => ({ ...(await orig() as object), speak: () => {} }));
@@ -20,7 +21,7 @@ describe('QuizCard', () => {
     fireEvent.click(screen.getByText('dầm'));
     expect(screen.getByText(/Chính xác/)).toBeTruthy();
     expect(onDone).not.toHaveBeenCalled();
-    act(() => { vi.advanceTimersByTime(AUTO_NEXT_MS.right); });
+    act(() => { vi.advanceTimersByTime(NEXT_MS.right); });
     expect(onDone.mock.calls).toEqual([[true]]);
   });
 
@@ -30,10 +31,10 @@ describe('QuizCard', () => {
     render(<QuizCard q={q} onDone={onDone} />);
     fireEvent.keyDown(window, { key: '1' });
     expect(screen.getByText(/Đáp án: dầm/)).toBeTruthy();
-    act(() => { vi.advanceTimersByTime(AUTO_NEXT_MS.right); });
+    act(() => { vi.advanceTimersByTime(NEXT_MS.right); });
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'Enter' });
-    act(() => { vi.advanceTimersByTime(AUTO_NEXT_MS.wrong); });
+    act(() => { vi.advanceTimersByTime(NEXT_MS.wrong); });
     expect(onDone.mock.calls).toEqual([[false]]);
   });
 });

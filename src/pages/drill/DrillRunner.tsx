@@ -1,8 +1,10 @@
+import Confetti from '../../components/Confetti';
 import { useState, type ReactNode } from 'react';
 import { markMissed } from '../../lib/actions';
 import { BATCH_SIZE, buildQuiz, MODE_LABEL, nextStreak, planSteps, requeue, resolveDirection, type Direction, type DrillMode, type QuizQuestion, type Step, type Streak } from '../../lib/drill';
 import { useActiveTimer } from '../../hooks/useActiveTimer';
 import type { Word } from '../../lib/types';
+import PageFlip from '../../components/PageFlip';
 import FlashCard from './FlashCard';
 import QuizCard from './QuizCard';
 import TypeCard from './TypeCard';
@@ -94,7 +96,7 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
     const missed = [...run.missed.values()];
     return (
       <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-        <div className="term">Xong! 🎉</div>
+        <Confetti /><div className="term">Xong! 🎉</div>
         <p className="muted" style={{ margin: 0 }}>{MODE_LABEL[mode]} · <b>{firstTry}/{run.missed.size + firstTry}</b> từ không sai lần nào</p>
         <p style={{ margin: 0 }}>🔥 Chuỗi đúng dài nhất lượt này: <b>{run.streak.best}</b> · Kỷ lục: <b>{bestEver}</b></p>
         {missed.length > 0 && <div className="small">Cần ôn thêm: {missed.map(w => w.term).join(', ')}</div>}
@@ -121,9 +123,11 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
       </div>
       {run.streak.current > 0 && run.streak.current % 5 === 0 && <div key={'m' + run.seq} className="streak-msg">🔥 {run.streak.current} câu đúng liên tiếp!</div>}
       <div className="progress"><div style={{ width: `${(run.done / run.total) * 100}%` }} /></div>
+      <PageFlip id={cur.key}>
       {cur.kind === 'flashcard' && <FlashCard key={cur.key} word={cur.word} dir={cur.dir} onDone={answer} />}
       {cur.kind === 'quiz' && cur.quiz && <QuizCard key={cur.key} q={cur.quiz} onDone={answer} />}
       {cur.kind === 'type' && <TypeCard key={cur.key} word={cur.word} dir={cur.dir} onDone={answer} />}
+      </PageFlip>
     </div>
   );
 }

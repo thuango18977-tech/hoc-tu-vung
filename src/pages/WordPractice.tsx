@@ -1,3 +1,6 @@
+import Confetti from '../components/Confetti';
+import { Ipa } from '../components/Ipa';
+import PageFlip from '../components/PageFlip';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FramedPhrase, SuspectBadge, frameNow } from '../components/Frame';
 import { doubtfulMeanings, framedText } from '../lib/frames';
@@ -190,7 +193,7 @@ export default function WordPractice() {
           <span className="wp-term">{word.term}</span><Speak text={word.term} />
           {word.level && <LevelBadge level={word.level} manual={!!word.levelManual} />}
         </div>
-        <div className="muted small">{[word.pos, word.ipa && (word.ipa.startsWith('/') ? word.ipa : `/${word.ipa}/`)].filter(Boolean).join(' · ')}</div>
+        <Ipa word={word} pos />
         <div className="wp-meaning">{word.meaning}</div>
       </div>
       <div className="row" style={{ gap: 8 }}>
@@ -221,7 +224,7 @@ export default function WordPractice() {
         <div className="stack">
           {header}
           <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-            <div className="term">Xong! 🎉</div>
+            <Confetti /><div className="term">Xong! 🎉</div>
             <p className="muted" style={{ margin: 0 }}>{run.tab === 'coll' ? 'Collocation' : 'Word formation'} · {label} · đúng ngay lần đầu <b>{run.total - run.wrong.size}/{run.total}</b></p>
             <p style={{ margin: 0 }}>🔥 Chuỗi đúng dài nhất: <b>{run.streak.best}</b></p>
             <div className="row" style={{ justifyContent: 'center' }}>
@@ -246,11 +249,13 @@ export default function WordPractice() {
             </span>
           </div>
           <div className="progress"><div style={{ width: `${(run.done / run.total) * 100}%` }} /></div>
+          <PageFlip id={k}>
           {(cur.kind === 'meaning' || cur.kind === 'pos') && <ChoiceCard key={k} q={cur as ChoiceQ} onDone={answer} />}
           {cur.kind === 'order' && <OrderCard key={k} q={cur} onDone={answer} />}
           {cur.kind === 'fill' && <FillCard key={k} q={cur} onDone={answer} />}
           {cur.kind === 'write' && <WriteCard key={k} q={cur} model={modelFor(cur)} onDone={answer}
             onAttempt={(text, ok) => { saveAttempt(word, { phrase: cur.coll.phrase, mode: 'write', text, correct: ok }).catch(() => {}); }} />}
+          </PageFlip>
         </div>
       </div>
     );

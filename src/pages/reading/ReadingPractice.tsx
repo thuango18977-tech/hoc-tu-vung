@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import { useEffect, useRef, useState } from 'react';
 import { buildPassage, buildQuestions, readable, type Passage, type ReadingQuestion } from '../../lib/reading';
 import { markMissed } from '../../lib/actions';
@@ -5,7 +6,9 @@ import { speak } from '../../lib/speech';
 import { useKeys } from '../../hooks/useKeys';
 import { useActiveTimer } from '../../hooks/useActiveTimer';
 import { Kbd, Speak } from '../../components/ui';
-import { AUTO_NEXT_MS } from '../drill/QuizCard';
+import { NEXT_MS } from '../../lib/motion';
+import { Ipa } from '../../components/Ipa';
+import PageFlip from '../../components/PageFlip';
 import type { Word } from '../../lib/types';
 
 type Phase = 'read' | 'quiz' | 'done';
@@ -76,10 +79,10 @@ export default function ReadingPractice({ words, pool, title, onExit, exitLabel 
           <ReadKeys onGo={() => questions.length && setRun(r => r.phase === 'read' ? { ...r, phase: 'quiz' } : r)} />
         </div>
       )}
-      {phase === 'quiz' && <QuestionCard key={run.idx} q={questions[run.idx]} onDone={answer} />}
+      {phase === 'quiz' && <PageFlip id={run.idx}><QuestionCard q={questions[run.idx]} onDone={answer} /></PageFlip>}
       {phase === 'done' && (
         <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <div className="term">Xong! 🎉</div>
+          <Confetti /><div className="term">Xong! 🎉</div>
           <p className="muted" style={{ margin: 0 }}>Đúng <b>{right}/{questions.length}</b> câu hỏi</p>
           {missed.length > 0 && (
             <div className="small">Cần ôn: {[...new Set(missed.map(q => `${q.word.term} (${q.word.meaning})`))].join(', ')}</div>
@@ -111,7 +114,7 @@ export function QuestionCard({ q, onDone }: { q: ReadingQuestion; onDone: (pick:
   const pick = (i: number) => {
     if (picked !== null || i >= q.choices.length) return;
     setPicked(i);
-    timer.current = setTimeout(() => finish(i), i === q.correct ? AUTO_NEXT_MS.right : AUTO_NEXT_MS.wrong);
+    timer.current = setTimeout(() => finish(i), i === q.correct ? NEXT_MS.right : NEXT_MS.wrong);
   };
   useKeys(e => {
     if (picked === null && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1);
@@ -121,6 +124,7 @@ export function QuestionCard({ q, onDone }: { q: ReadingQuestion; onDone: (pick:
   return (
     <div className="panel card stack">
       <div className="prompt" style={{ fontSize: 20 }}>{q.prompt}</div>
+      {q.kind === 'meaning' && <div className="small muted">{q.word.term}<Ipa word={q.word} inline /></div>}
       {q.context && <div className="small muted">Ở câu: “{q.context}”</div>}
       <div className={`choices ${q.kind === 'sentence' ? 'rd-one-col' : ''}`}>
         {q.choices.map((c, i) => {
@@ -131,10 +135,10 @@ export function QuestionCard({ q, onDone }: { q: ReadingQuestion; onDone: (pick:
       {picked !== null && (
         <>
           <div className="row spread">
-            <span>{ok ? '✅ Chính xác!' : <>❌ Đáp án: <b>{q.choices[q.correct]}</b></>} <span className="muted small">({q.word.term} · {q.word.meaning}) <Speak text={q.word.term} /></span></span>
+            <span>{ok ? '✅ Chính xác!' : <>❌ Đáp án: <b>{q.choices[q.correct]}</b></>} <span className="muted small">({q.word.term}<Ipa word={q.word} inline /> · {q.word.meaning}) <Speak text={q.word.term} /></span></span>
             <span className="small muted">Tự sang câu sau…</span>
           </div>
-          <div className={`auto-next ${ok ? 'right' : 'wrong'}`} style={{ animationDuration: `${ok ? AUTO_NEXT_MS.right : AUTO_NEXT_MS.wrong}ms` }} />
+          <div className={`auto-next ${ok ? 'right' : 'wrong'}`} style={{ animationDuration: `${ok ? NEXT_MS.right : NEXT_MS.wrong}ms` }} />
         </>
       )}
     </div>

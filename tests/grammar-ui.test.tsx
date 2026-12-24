@@ -2,7 +2,8 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 afterEach(cleanup);
-import { FillCard, OrderCard, AUTO_NEXT_MS } from '../src/pages/grammar/GrammarCards';
+import { FillCard, OrderCard } from '../src/pages/grammar/GrammarCards';
+import { NEXT_MS } from '../src/lib/motion';
 import GrammarPractice from '../src/pages/grammar/GrammarPractice';
 import { makeQuestion, type FillQ, type OrderQ } from '../src/lib/grammar';
 import type { Word } from '../src/lib/types';
@@ -21,7 +22,7 @@ describe('grammar cards', () => {
     fireEvent.change(input, { target: { value: 'tolerance' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(screen.getByText(/Chính xác/)).toBeTruthy();
-    act(() => { vi.advanceTimersByTime(AUTO_NEXT_MS + 10); });
+    act(() => { vi.advanceTimersByTime(NEXT_MS.sentence + 10); });
     expect(done).toHaveBeenCalledTimes(1);
     expect(done).toHaveBeenCalledWith(true);
     vi.useRealTimers();

@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DictationCard, SpeakingCard } from '../src/pages/listen/SentenceCards';
-import { AUTO_NEXT_MS } from '../src/pages/grammar/GrammarCards';
+import { NEXT_MS } from '../src/lib/motion';
 import type { SentenceItem } from '../src/lib/listen';
 import type { Word } from '../src/lib/types';
 
@@ -21,7 +21,7 @@ describe('DictationCard', () => {
     fireEvent.change(input, { target: { value: 'all parts were within tolerance' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(screen.getByText(/Chính xác/)).toBeTruthy();
-    act(() => { vi.advanceTimersByTime(AUTO_NEXT_MS + 10); });
+    act(() => { vi.advanceTimersByTime(NEXT_MS.sentence + 10); });
     expect(done).toHaveBeenCalledWith(true);
     vi.useRealTimers();
   });

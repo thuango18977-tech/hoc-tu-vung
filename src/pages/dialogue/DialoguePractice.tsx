@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import { useEffect, useRef, useState } from 'react';
 import { FramedPhrase } from '../../components/Frame';
 import { buildDialogue, gradeReply, SCENARIOS, speakable, type Dialogue, type ReplyGrade, type UserTurn } from '../../lib/dialogue';
@@ -7,7 +8,8 @@ import { useKeys } from '../../hooks/useKeys';
 import { useActiveTimer } from '../../hooks/useActiveTimer';
 import { Kbd, Speak } from '../../components/ui';
 import { MicButton, useMic } from '../listen/SentenceCards';
-import { AUTO_NEXT_MS } from '../grammar/GrammarCards';
+import { NEXT_MS } from '../../lib/motion';
+import { Ipa } from '../../components/Ipa';
 import type { Word } from '../../lib/types';
 
 /** Pause after a partner line before your turn comes up, so it can be heard. */
@@ -114,7 +116,7 @@ export default function DialoguePractice({ words, title, onExit, exitLabel = 'V�
       </div>
       {finished && (
         <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <div className="term">Hết hội thoại 🎉</div>
+          <Confetti /><div className="term">Hết hội thoại 🎉</div>
           <p className="muted" style={{ margin: 0 }}>Trả lời tốt <b>{good}/{yourTurns.length}</b> lượt</p>
           <div className="row" style={{ justifyContent: 'center' }}>
             <button className="btn primary" onClick={start}>Hội thoại mới</button>
@@ -134,7 +136,7 @@ function AfterReply({ ok, onRetry, onNext }: { ok: boolean; onRetry: () => void;
   useEffect(() => {
     btn.current?.focus();
     if (!ok) return;
-    const t = setTimeout(next, AUTO_NEXT_MS);
+    const t = setTimeout(next, NEXT_MS.sentence);
     return () => clearTimeout(t);
   }, []);
   return (
@@ -158,6 +160,7 @@ function YourTurn({ turn, onReply }: { turn: UserTurn; onReply: (text: string, g
     <div className="dl-turn stack">
       <div><span className="muted small">Lượt bạn · ý cần nói:</span> <b>{turn.vi}</b></div>
       <div className="small">Dùng cụm: <FramedPhrase phrase={turn.phrase} /> <span className="muted">({turn.phraseMeaning})</span> <Speak text={turn.phrase} />
+        {' · '}Từ: <b>{turn.word.term}</b><Ipa word={turn.word} inline />
         {' · '}{hint ? <span className="muted">Gợi ý: {turn.target.split(/\s+/).slice(0, 3).join(' ')}…</span>
           : <a href="#" onClick={e => { e.preventDefault(); setHint(true); }}>Gợi ý</a>}
       </div>
