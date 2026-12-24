@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import { useState, type ReactNode } from 'react';
 import { markMissed } from '../../lib/actions';
 import { BATCH_SIZE, buildQuiz, MODE_LABEL, nextStreak, planSteps, requeue, resolveDirection, type Direction, type DrillMode, type QuizQuestion, type Step, type Streak } from '../../lib/drill';
@@ -95,7 +96,7 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
     const missed = [...run.missed.values()];
     return (
       <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-        <div className="term">Xong! 🎉</div>
+        <Confetti /><div className="term">Xong! 🎉</div>
         <p className="muted" style={{ margin: 0 }}>{MODE_LABEL[mode]} · <b>{firstTry}/{run.missed.size + firstTry}</b> từ không sai lần nào</p>
         <p style={{ margin: 0 }}>🔥 Chuỗi đúng dài nhất lượt này: <b>{run.streak.best}</b> · Kỷ lục: <b>{bestEver}</b></p>
         {missed.length > 0 && <div className="small">Cần ôn thêm: {missed.map(w => w.term).join(', ')}</div>}

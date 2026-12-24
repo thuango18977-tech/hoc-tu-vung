@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import PageFlip from '../../components/PageFlip';
 import { useState } from 'react';
 import { buildGrammarSet, countUsable, GRAMMAR_HINT, GRAMMAR_KINDS, GRAMMAR_LABEL, type GrammarKind, type GrammarQuestion } from '../../lib/grammar';
@@ -58,7 +59,7 @@ export default function GrammarPractice({ words, title = 'Ngữ pháp' }: { word
       const wrong = [...run.wrong.values()];
       return (
         <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <div className="term">Xong! 🎉</div>
+          <Confetti /><div className="term">Xong! 🎉</div>
           <p className="muted" style={{ margin: 0 }}>{title} · đúng ngay lần đầu <b>{run.total - wrong.length}/{run.total}</b> câu</p>
           <p style={{ margin: 0 }}>🔥 Chuỗi đúng dài nhất: <b>{run.streak.best}</b></p>
           {wrong.length > 0 && <div className="small">Câu cần ôn: {[...new Set(wrong.map(q => q.word.term))].join(', ')}</div>}

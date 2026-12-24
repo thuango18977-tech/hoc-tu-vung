@@ -1,3 +1,4 @@
+import Confetti from '../components/Confetti';
 import { Ipa } from '../components/Ipa';
 import PageFlip from '../components/PageFlip';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -223,7 +224,7 @@ export default function WordPractice() {
         <div className="stack">
           {header}
           <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-            <div className="term">Xong! 🎉</div>
+            <Confetti /><div className="term">Xong! 🎉</div>
             <p className="muted" style={{ margin: 0 }}>{run.tab === 'coll' ? 'Collocation' : 'Word formation'} · {label} · đúng ngay lần đầu <b>{run.total - run.wrong.size}/{run.total}</b></p>
             <p style={{ margin: 0 }}>🔥 Chuỗi đúng dài nhất: <b>{run.streak.best}</b></p>
             <div className="row" style={{ justifyContent: 'center' }}>

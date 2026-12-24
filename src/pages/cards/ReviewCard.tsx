@@ -1,3 +1,4 @@
+import PageFlip from '../../components/PageFlip';
 import { useState } from 'react';
 import { FramedPhrase } from '../../components/Frame';
 import { reviewWord } from '../../lib/actions';
@@ -36,6 +37,7 @@ export default function ReviewCard({ word, onDone }: { word: Word; onDone: (w: W
   });
 
   return (
+    <PageFlip id={flipped ? 'back' : 'front'} turn="card">
     <div className="panel card stack" style={{ textAlign: 'center' }}>
       <div className="muted">Cụm tiếng Anh nào có nghĩa:</div>
       <div className="prompt">{c.meaning || word.meaning}</div>
@@ -56,5 +58,6 @@ export default function ReviewCard({ word, onDone }: { word: Word; onDone: (w: W
         </>
       )}
     </div>
+    </PageFlip>
   );
 }

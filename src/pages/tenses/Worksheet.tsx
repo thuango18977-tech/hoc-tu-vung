@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import { useMemo, useState } from 'react';
 import { blanks, checkGap, checkSentence, parseQuestion, saveScore, type Question, type SentenceCheck, type Worksheet as Sheet } from '../../lib/tenses';
 import { Speak } from '../../components/ui';
@@ -39,6 +40,7 @@ export default function Worksheet({ tense, sheetKey, sheet, onScored }: { tense:
   }, [tense, sheetKey]);
   const [answers, setAnswers] = useState<Answer[]>(saved?.answers ?? []);
   const [done, setDone] = useState(saved?.done ?? false);
+  const [party, setParty] = useState(false); // all right just now, not when opening a finished sheet again
   const results = useMemo(() => done ? qs.map((q, i) => grade(q, answers[i])) : null, [done, qs, answers]);
   const score = results?.filter(r => r.ok).length ?? 0;
 
@@ -47,13 +49,14 @@ export default function Worksheet({ tense, sheetKey, sheet, onScored }: { tense:
   const check = () => {
     const rs = qs.map((q, i) => grade(q, answers[i]));
     saveScore(tense, sheetKey, rs.filter(r => r.ok).length, qs.length);
-    setDone(true); persist(answers, true); onScored?.();
+    setDone(true); setParty(rs.every(r => r.ok)); persist(answers, true); onScored?.();
   };
-  const reset = () => { setAnswers([]); setDone(false); localStorage.removeItem(storeKey(tense, sheetKey)); };
+  const reset = () => { setAnswers([]); setDone(false); setParty(false); localStorage.removeItem(storeKey(tense, sheetKey)); };
   const ex = sheet.example?.split(' => ');
 
   return (
     <section className="panel tn-sheet">
+      {party && <Confetti />}
       <div className="row spread">
         <h3 style={{ margin: 0 }}>{sheet.title}</h3>
         {results && <span className={`tn-score ${score === qs.length ? 'all' : ''}`}>{score}/{qs.length} câu đúng</span>}

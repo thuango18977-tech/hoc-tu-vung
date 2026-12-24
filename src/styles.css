@@ -396,18 +396,45 @@ a.chip { text-decoration: none; display: inline-block; }
 .card .ipa-line { text-align: center; }
 
 /* ---- Page turn between two cards (components/PageFlip.tsx) ---- */
-.page-stage { --page-ms: 420ms; position: relative; perspective-origin: 30% 50%; }
-.main:has(.page-out) { overflow: clip; } /* no scrollbars flashing up during the turn */
+.page-stage { --page-ms: 420ms; --ease-turn: cubic-bezier(.4, .1, .3, 1); position: relative; perspective-origin: 30% 50%; }
+.main:has(.page-out, .card-out) { overflow: clip; } /* no scrollbars flashing up during the turn */
 .page-out { position: absolute; inset: 0; z-index: 3; pointer-events: none; transform-origin: left center; backface-visibility: hidden;
   animation: page-out var(--page-ms) cubic-bezier(.35, .15, .5, 1) forwards; }
-.page-out > .panel { box-shadow: 14px 0 34px rgba(0, 0, 0, .28); }
+.page-out > .panel, .page-out > .page-stage > .page > .panel { box-shadow: 14px 0 34px rgba(0, 0, 0, .28); }
 .page-out .auto-next { visibility: hidden; }
+.page-out *, .card-out * { animation: none !important; } /* the copy is a still picture */
 .page-in { animation: page-in var(--page-ms) var(--ease); }
+/* The two sides of a flashcard */
+.page-stage:has(> .card-out) { perspective-origin: 50% 50%; }
+.card-out { position: absolute; inset: 0; z-index: 3; pointer-events: none; backface-visibility: hidden; animation: card-out var(--page-ms) var(--ease-turn) forwards; }
+.card-out > .panel { height: 100%; }
+.card-in { backface-visibility: hidden; animation: card-in var(--page-ms) var(--ease-turn); }
+@keyframes card-out { to { transform: rotateY(180deg); } }
+@keyframes card-in { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
 @keyframes page-out { from { transform: rotateY(0); } to { transform: rotateY(-92deg); } }
 @keyframes page-in { from { filter: brightness(.82); transform: scale(.985); } to { filter: none; transform: none; } }
 
+/* ---- Right: a small bounce. Wrong: a small shake. Shorter than the wait before the next card. ---- */
+.choice.right, .verdict.correct, .gr-blank.right, .gr-answer.right, .dl-bubble.you.ok { animation: bounce .38s var(--ease); }
+.choice.wrong, .verdict.wrong, .gr-blank.wrong, .gr-answer.wrong, .dl-bubble.you.bad { animation: shake .36s ease-in-out; }
+.tn-sheet :is(.choice, .verdict, .gr-blank) { animation: none; } /* a graded sheet may be opened again later */
+@keyframes bounce { 35% { transform: scale(1.035); } 70% { transform: scale(.992); } }
+@keyframes shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 88% { transform: translateX(2px); } }
+
+/* ---- Confetti at the end of a round (components/Confetti.tsx) ---- */
+.confetti { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; left: 55%; top: 38%; width: 9px; height: 13px; opacity: 0; animation: confetti 2s linear forwards; }
+@media (max-width: 760px) { .confetti i { left: 50%; } }
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+  35% { opacity: 1; transform: translate(var(--dx), var(--up)) rotate(calc(var(--turn) * .4)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.2), 62vh) rotate(var(--turn)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .page-in { animation: none; }
+  .choice.right, .verdict.correct, .gr-blank.right, .gr-answer.right, .dl-bubble.you.ok,
+  .choice.wrong, .verdict.wrong, .gr-blank.wrong, .gr-answer.wrong, .dl-bubble.you.bad { animation: none; }
   *, *::before, *::after { transition: none !important; }
   .word-card:hover, .mode-tile:hover:not(:disabled), .folder-card:hover { transform: none; }
 }

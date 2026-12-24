@@ -1,3 +1,4 @@
+import Confetti from '../components/Confetti';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { loadSession } from '../lib/actions';
@@ -39,7 +40,7 @@ export default function SessionPage() {
   if (!cur) {
     return (
       <div className="panel card" style={{ alignItems: 'center', textAlign: 'center' }}>
-        <div className="term">Hoàn thành! 🎉</div>
+        {done > 0 && <Confetti />}<div className="term">Hoàn thành! 🎉</div>
         <p className="muted">{done ? `Bạn đã xong ${done} mục trong buổi học này.` : 'Lúc này không có từ nào cần ôn hay học mới.'}</p>
         <button className="btn primary" onClick={() => nav(back)}>{folderId !== undefined ? 'Về thư mục' : 'Về trang Hôm nay'}</button>
       </div>

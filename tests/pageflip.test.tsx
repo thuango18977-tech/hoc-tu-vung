@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import PageFlip from '../src/components/PageFlip';
+import Confetti from '../src/components/Confetti';
 import { PAGE_MS } from '../src/lib/motion';
 
 const motion = (reduce: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: reduce }));
@@ -30,5 +31,30 @@ describe('PageFlip', () => {
     const { rerender, container } = render(<Card n={1} />);
     rerender(<Card n={2} />);
     expect(container.querySelector('.page-out')).toBeNull();
+  });
+});
+
+describe('turning a flashcard over', () => {
+  it('shows front and back as two sides of one card', () => {
+    vi.useFakeTimers(); motion(false);
+    const Side = ({ back }: { back: boolean }) => <PageFlip id={back ? 'back' : 'front'} turn="card"><p>{back ? 'nghĩa' : 'từ'}</p></PageFlip>;
+    const { rerender, container } = render(<Side back={false} />);
+    rerender(<Side back />);
+    expect(container.querySelector('.card-out')!.textContent).toBe('từ');
+    expect(container.querySelector('.card-in')!.textContent).toBe('nghĩa');
+    act(() => { vi.advanceTimersByTime(PAGE_MS + 50); });
+    expect(container.querySelector('.card-out, .card-in')).toBeNull();
+  });
+});
+
+describe('Confetti', () => {
+  it('clears itself, and is skipped with reduced motion', () => {
+    vi.useFakeTimers(); motion(false);
+    const a = render(<Confetti />);
+    expect(a.container.querySelectorAll('i').length).toBeGreaterThan(20);
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(a.container.innerHTML).toBe('');
+    motion(true);
+    expect(render(<Confetti />).container.innerHTML).toBe('');
   });
 });

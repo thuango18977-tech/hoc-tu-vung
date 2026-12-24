@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import { useState, type ReactNode } from 'react';
 import PageFlip from '../../components/PageFlip';
 import { nextStreak, type Streak } from '../../lib/drill';
@@ -44,7 +45,7 @@ export default function SentenceRunner({ words, count, title, intro, card, onExi
     const wrong = [...run.wrong.values()];
     return (
       <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-        <div className="term">Xong! 🎉</div>
+        <Confetti /><div className="term">Xong! 🎉</div>
         <p className="muted" style={{ margin: 0 }}>{title} · đúng ngay lần đầu <b>{run.total - wrong.length}/{run.total}</b> câu</p>
         <p style={{ margin: 0 }}>🔥 Chuỗi đúng dài nhất: <b>{run.streak.best}</b></p>
         {wrong.length > 0 && (

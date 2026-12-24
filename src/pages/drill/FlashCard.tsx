@@ -1,3 +1,4 @@
+import PageFlip from '../../components/PageFlip';
 import { useEffect, useState } from 'react';
 import { FramedPhrase } from '../../components/Frame';
 import { speak } from '../../lib/speech';
@@ -23,6 +24,7 @@ export default function FlashCard({ word, dir, onDone }: { word: Word; dir: 'en'
   });
 
   return (
+    <PageFlip id={flipped ? 'back' : 'front'} turn="card">
     <div className="panel card stack" style={{ textAlign: 'center' }}>
       <div className="flip" onClick={() => !flipped && flip()}>
         <div className="muted small">{dir === 'en' ? 'Tiếng Anh' : 'Tiếng Việt'}</div>
@@ -44,5 +46,6 @@ export default function FlashCard({ word, dir, onDone }: { word: Word; dir: 'en'
         </>
       )}
     </div>
+    </PageFlip>
   );
 }

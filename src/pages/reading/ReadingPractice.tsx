@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import { useEffect, useRef, useState } from 'react';
 import { buildPassage, buildQuestions, readable, type Passage, type ReadingQuestion } from '../../lib/reading';
 import { markMissed } from '../../lib/actions';
@@ -81,7 +82,7 @@ export default function ReadingPractice({ words, pool, title, onExit, exitLabel 
       {phase === 'quiz' && <PageFlip id={run.idx}><QuestionCard q={questions[run.idx]} onDone={answer} /></PageFlip>}
       {phase === 'done' && (
         <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <div className="term">Xong! 🎉</div>
+          <Confetti /><div className="term">Xong! 🎉</div>
           <p className="muted" style={{ margin: 0 }}>Đúng <b>{right}/{questions.length}</b> câu hỏi</p>
           {missed.length > 0 && (
             <div className="small">Cần ôn: {[...new Set(missed.map(q => `${q.word.term} (${q.word.meaning})`))].join(', ')}</div>

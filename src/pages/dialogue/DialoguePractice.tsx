@@ -1,3 +1,4 @@
+import Confetti from '../../components/Confetti';
 import { useEffect, useRef, useState } from 'react';
 import { FramedPhrase } from '../../components/Frame';
 import { buildDialogue, gradeReply, SCENARIOS, speakable, type Dialogue, type ReplyGrade, type UserTurn } from '../../lib/dialogue';
@@ -115,7 +116,7 @@ export default function DialoguePractice({ words, title, onExit, exitLabel = 'V�
       </div>
       {finished && (
         <div className="panel card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <div className="term">Hết hội thoại 🎉</div>
+          <Confetti /><div className="term">Hết hội thoại 🎉</div>
           <p className="muted" style={{ margin: 0 }}>Trả lời tốt <b>{good}/{yourTurns.length}</b> lượt</p>
           <div className="row" style={{ justifyContent: 'center' }}>
             <button className="btn primary" onClick={start}>Hội thoại mới</button>
