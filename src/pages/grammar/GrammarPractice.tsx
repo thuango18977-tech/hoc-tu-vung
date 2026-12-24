@@ -1,3 +1,4 @@
+import PageFlip from '../../components/PageFlip';
 import { useState } from 'react';
 import { buildGrammarSet, countUsable, GRAMMAR_HINT, GRAMMAR_KINDS, GRAMMAR_LABEL, type GrammarKind, type GrammarQuestion } from '../../lib/grammar';
 import { nextStreak, type Streak } from '../../lib/drill';
@@ -79,9 +80,11 @@ export default function GrammarPractice({ words, title = 'Ngữ pháp' }: { word
           </span>
         </div>
         <div className="progress"><div style={{ width: `${(run.done / run.total) * 100}%` }} /></div>
+        <PageFlip id={cur.key + run.seq}>
         {cur.kind === 'translate' && <TranslateCard key={cur.key + run.seq} q={cur} onDone={answer} />}
         {cur.kind === 'fill' && <FillCard key={cur.key + run.seq} q={cur} onDone={answer} />}
         {cur.kind === 'order' && <OrderCard key={cur.key + run.seq} q={cur} onDone={answer} />}
+        </PageFlip>
       </div>
     );
   }

@@ -5,6 +5,7 @@ import { containsPhrase } from '../../lib/match';
 import { saveAttempt } from '../../lib/actions';
 import { isRecognitionSupported, listenOnce, speak, SpeechError } from '../../lib/speech';
 import { useKeys } from '../../hooks/useKeys';
+import { Ipa } from '../../components/Ipa';
 import { Highlight, Kbd, Speak } from '../../components/ui';
 import { Result } from '../grammar/GrammarCards';
 
@@ -78,7 +79,7 @@ export function DictationCard({ item, onDone }: { item: SentenceItem; onDone: Do
         <Result ok={ok} onNext={() => onDone(ok)} onOverride={res.verdict === 'close' ? () => setOverride(true) : undefined}>
           <div className={`verdict ${override ? 'correct' : res.verdict}`}>{verdictText(res, override)}</div>
           <SentenceDiff res={res} text={item.text} />
-          <div className="small muted">Từ: <b>{item.word.term}</b> · {item.word.meaning}{item.phrase !== item.word.term && <> · cụm: <FramedPhrase phrase={item.phrase} /></>}</div>
+          <div className="small muted">Từ: <b>{item.word.term}</b><Ipa word={item.word} inline /> · {item.word.meaning}{item.phrase !== item.word.term && <> · cụm: <FramedPhrase phrase={item.phrase} /></>}</div>
         </Result>
       )}
     </div>
@@ -153,6 +154,7 @@ function ShadowStep({ item, onNext }: { item: SentenceItem; onNext: (ok: boolean
         <Highlight text={item.text} start={focus.start} end={focus.end} />
       </div>
       {item.vi && <div className="small muted" style={{ textAlign: 'center' }}>{item.vi}</div>}
+      <div className="small muted" style={{ textAlign: 'center' }}>Từ: <b>{item.word.term}</b><Ipa word={item.word} inline /> · {item.word.meaning}</div>
       <Listen text={item.text} />
       {mic.noMic ? (
         <>
@@ -205,6 +207,7 @@ function OwnSentenceStep({ item, onDone }: { item: SentenceItem; onDone: Done })
         <span>Dùng cụm:</span><span className="prompt" style={{ fontSize: 22 }}><FramedPhrase phrase={item.phrase} /></span><Speak text={item.phrase} />
         <span className="muted">({item.phraseMeaning})</span>
       </div>
+      <div className="small muted" style={{ textAlign: 'center' }}>Từ: <b>{item.word.term}</b><Ipa word={item.word} inline /></div>
       {mic.noMic ? (
         <>
           <div className="warn small">{NO_MIC_TEXT}</div>

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import PageFlip from '../../components/PageFlip';
 import { nextStreak, type Streak } from '../../lib/drill';
 import { buildSentenceSet, type SentenceItem } from '../../lib/listen';
 import { markMissed } from '../../lib/actions';
@@ -72,7 +73,7 @@ export default function SentenceRunner({ words, count, title, intro, card, onExi
         </span>
       </div>
       <div className="progress"><div style={{ width: `${(run.done / run.total) * 100}%` }} /></div>
-      <div key={cur.key + run.seq}>{card(cur, answer)}</div>
+      <PageFlip id={cur.key + run.seq}>{card(cur, answer)}</PageFlip>
     </div>
   );
 }

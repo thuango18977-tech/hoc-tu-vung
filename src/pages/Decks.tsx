@@ -5,6 +5,7 @@ import { db } from '../lib/db';
 import { addToFolder, createFolder, listFolders } from '../lib/folders';
 import { STATE_LABEL, StatePill } from '../components/ui';
 import { toggleStar } from '../lib/actions';
+import { formatIpa } from '../lib/ipa';
 import { speak } from '../lib/speech';
 import { LEVELS } from '../lib/cefr';
 import { ExampleBackfill } from '../components/ExampleBackfill';
@@ -138,8 +139,7 @@ const SpeakerIcon = () => (
 
 /** One word as a card: term + "pos - /ipa/ - synonyms" on the left, meaning + example on the right. */
 function WordCard({ w, picked, deck, onPick, onOpen }: { w: Word; picked: boolean; deck?: string; onPick: () => void; onOpen: () => void }) {
-  const ipa = w.ipa?.trim();
-  const sub = [w.pos?.trim(), ipa && (ipa.startsWith('/') || ipa.startsWith('[') ? ipa : `/${ipa}/`), w.synonyms?.slice(0, 3).join('; ')].filter(Boolean).join(' - ');
+  const sub = [w.pos?.trim(), formatIpa(w.ipa), w.synonyms?.slice(0, 3).join('; ')].filter(Boolean).join(' - ');
   const example = warmExamples(w)[0]?.en;
   const stop = (e: SyntheticEvent) => e.stopPropagation();
   return (

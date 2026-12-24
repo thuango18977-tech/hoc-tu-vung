@@ -4,6 +4,7 @@ import { reviewWord } from '../../lib/actions';
 import { pickCollocation } from '../../lib/srs';
 import { speak } from '../../lib/speech';
 import { useKeys } from '../../hooks/useKeys';
+import { Ipa } from '../../components/Ipa';
 import { Kbd, Speak } from '../../components/ui';
 import type { Grade, Word } from '../../lib/types';
 import { warmExamples } from '../../lib/tone';
@@ -43,7 +44,7 @@ export default function ReviewCard({ word, onDone }: { word: Word; onDone: (w: W
       ) : (
         <>
           <div className="answer"><FramedPhrase phrase={c.phrase} /> <Speak text={c.phrase} /></div>
-          <div className="muted">{word.term} · {word.meaning}</div>
+          <div className="muted">{word.term}<Ipa word={word} inline /> · {word.meaning}</div>
           {example && <div className="ex"><div>{example.en} <Speak text={example.en} /></div><div className="vi">{example.vi}</div></div>}
           <div className="grades">
             {GRADES.map(x => (

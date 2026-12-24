@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { loadSession } from '../lib/actions';
 import { useActiveTimer } from '../hooks/useActiveTimer';
 import type { Word } from '../lib/types';
+import PageFlip from '../components/PageFlip';
 import LearnCard from './cards/LearnCard';
 import ReviewCard from './cards/ReviewCard';
 import PracticeCard from './cards/PracticeCard';
@@ -53,9 +54,11 @@ export default function SessionPage() {
         <span>{done}/{total} · <a href="#/" onClick={e => { e.preventDefault(); nav(back); }}>Dừng</a></span>
       </div>
       <div className="progress"><div style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
+      <PageFlip id={cur.key + done}>
       {cur.kind === 'review' && <ReviewCard key={cur.key + done} word={cur.word} onDone={(w, again) => next(again ? { ...cur, word: w, key: cur.key + 'x' } : undefined)} />}
       {cur.kind === 'practice' && <PracticeCard key={cur.key} word={cur.word} onDone={() => next()} />}
       {cur.kind === 'learn' && <LearnCard key={cur.key} word={cur.word} onDone={() => next()} />}
+      </PageFlip>
     </div>
   );
 }

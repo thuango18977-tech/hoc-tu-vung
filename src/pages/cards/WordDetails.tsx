@@ -1,3 +1,4 @@
+import { Ipa } from '../../components/Ipa';
 import { Speak } from '../../components/ui';
 import { FramedPhrase, SuspectBadge } from '../../components/Frame';
 import type { Word } from '../../lib/types';
@@ -9,7 +10,7 @@ export default function WordDetails({ word, hideTerm }: { word: Word; hideTerm?:
       {!hideTerm && (
         <div className="full">
           <div className="row"><span className="term">{word.term}</span><Speak text={word.term} /></div>
-          <div className="muted">{[word.ipa, word.pos].filter(Boolean).join(' · ')}</div>
+          <Ipa word={word} pos />
           <div style={{ fontSize: 20 }}>{word.meaning}</div>
         </div>
       )}

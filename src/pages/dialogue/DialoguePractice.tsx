@@ -7,7 +7,8 @@ import { useKeys } from '../../hooks/useKeys';
 import { useActiveTimer } from '../../hooks/useActiveTimer';
 import { Kbd, Speak } from '../../components/ui';
 import { MicButton, useMic } from '../listen/SentenceCards';
-import { AUTO_NEXT_MS } from '../grammar/GrammarCards';
+import { NEXT_MS } from '../../lib/motion';
+import { Ipa } from '../../components/Ipa';
 import type { Word } from '../../lib/types';
 
 /** Pause after a partner line before your turn comes up, so it can be heard. */
@@ -134,7 +135,7 @@ function AfterReply({ ok, onRetry, onNext }: { ok: boolean; onRetry: () => void;
   useEffect(() => {
     btn.current?.focus();
     if (!ok) return;
-    const t = setTimeout(next, AUTO_NEXT_MS);
+    const t = setTimeout(next, NEXT_MS.sentence);
     return () => clearTimeout(t);
   }, []);
   return (
@@ -158,6 +159,7 @@ function YourTurn({ turn, onReply }: { turn: UserTurn; onReply: (text: string, g
     <div className="dl-turn stack">
       <div><span className="muted small">Lượt bạn · ý cần nói:</span> <b>{turn.vi}</b></div>
       <div className="small">Dùng cụm: <FramedPhrase phrase={turn.phrase} /> <span className="muted">({turn.phraseMeaning})</span> <Speak text={turn.phrase} />
+        {' · '}Từ: <b>{turn.word.term}</b><Ipa word={turn.word} inline />
         {' · '}{hint ? <span className="muted">Gợi ý: {turn.target.split(/\s+/).slice(0, 3).join(' ')}…</span>
           : <a href="#" onClick={e => { e.preventDefault(); setHint(true); }}>Gợi ý</a>}
       </div>

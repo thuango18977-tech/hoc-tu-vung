@@ -1,3 +1,4 @@
+import { fillMissingIpa } from './lib/ipa';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
@@ -44,6 +45,16 @@ function useCefrLevels() {
   useEffect(() => { if (pending) fillMissingLevels().catch(() => {}); }, [pending]);
 }
 
+/** Gives words without a phonetic transcription one, in the background, now and after every import. */
+function useIpaBackfill() {
+  const total = useLiveQuery(() => db.words.count(), []);
+  useEffect(() => {
+    if (!total) return;
+    const t = setTimeout(() => { fillMissingIpa().catch(() => {}); }, 3000);
+    return () => clearTimeout(t);
+  }, [total]);
+}
+
 const NAV: [string, string, string][] = [
   ['/', 'Hôm nay', '🏠'], ['/drill', 'Luyện tập', '🎯'], ['/folders', 'Thư mục', '📁'], ['/decks', 'Bộ từ', '📚'],
   ['/mistakes', 'Từ hay sai', '❗'], ['/grammar', 'Ngữ pháp', '✍️'], ['/import', 'Nhập', '📥'], ['/stats', 'Thống kê', '📊'], ['/settings', 'Cài đặt', '⚙️'],
@@ -80,6 +91,7 @@ export default function App() {
   useTheme();
   useEffect(() => { migrateVocabulary1().catch(e => console.error('Vocabulary 1 migration failed', e)); }, []);
   useCefrLevels();
+  useIpaBackfill();
   useAutoSync();
   return (
     <div className="app">

@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FramedPhrase } from '../../components/Frame';
 import { checkFill, checkOrder, gradeTranslation, type FillQ, type GrammarQuestion, type OrderQ, type TranslateQ, type TranslateResult } from '../../lib/grammar';
+import { NEXT_MS } from '../../lib/motion';
 import { speak } from '../../lib/speech';
 import { annotate, type Found, type MarkKind } from '../../lib/wordpractice';
 import { useKeys } from '../../hooks/useKeys';
+import { Ipa } from '../../components/Ipa';
 import { Kbd, Speak } from '../../components/ui';
-
-/** How long a right answer stays on screen before the next question comes up by itself. */
-export const AUTO_NEXT_MS = 1200;
 
 type Done = (ok: boolean) => void;
 
@@ -19,7 +18,7 @@ export function Result({ ok, auto = ok, children, onNext, onOverride }: { ok: bo
   useEffect(() => {
     btn.current?.focus();
     if (!auto) return;
-    const t = setTimeout(next, AUTO_NEXT_MS);
+    const t = setTimeout(next, NEXT_MS.sentence);
     return () => clearTimeout(t);
   }, [auto]);
   return (
@@ -34,7 +33,7 @@ export function Result({ ok, auto = ok, children, onNext, onOverride }: { ok: bo
 }
 
 function Source({ q }: { q: GrammarQuestion }) {
-  return <div className="small muted" style={{ textAlign: 'center' }}>Từ: <b>{q.word.term}</b> · {q.word.meaning}</div>;
+  return <div className="small muted" style={{ textAlign: 'center' }}>Từ: <b>{q.word.term}</b><Ipa word={q.word} inline /> · {q.word.meaning}</div>;
 }
 
 export function TranslateCard({ q, onDone }: { q: TranslateQ; onDone: Done }) {
@@ -104,6 +103,7 @@ export function FillCard({ q, onDone }: { q: FillQ; onDone: Done }) {
           <div className={`verdict ${ok ? 'correct' : 'wrong'}`}>
             {ok ? '✅ Chính xác!' : <>❌ Đáp án: <b>{q.answer}</b></>} <Speak text={q.example.en} />
           </div>
+          <Source q={q} />
         </Result>
       )}
     </div>
@@ -151,6 +151,7 @@ export function OrderCard({ q, onDone }: { q: OrderQ; onDone: Done }) {
           <div className={`verdict ${ok ? 'correct' : 'wrong'}`}>
             {ok ? '✅ Chính xác!' : <>❌ Câu đúng: <b>{q.example.en}</b></>} <Speak text={q.example.en} />
           </div>
+          <Source q={q} />
           {marks.found.length > 0 && <MarkedSentence {...marks} />}
         </Result>
       )}

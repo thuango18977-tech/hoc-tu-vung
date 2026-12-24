@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from '../../lib/speech';
 import { useKeys } from '../../hooks/useKeys';
+import { Ipa } from '../../components/Ipa';
 import { Kbd, Speak } from '../../components/ui';
 import { Result } from '../grammar/GrammarCards';
 import { FramedPhrase, useFrame } from '../../components/Frame';
@@ -51,6 +52,7 @@ export function ChoiceCard({ q, onDone }: { q: ChoiceQ; onDone: Done }) {
     <div className="panel card stack">
       <div className="muted" style={{ textAlign: 'center' }}>{q.kind === 'meaning' ? 'Collocation này nghĩa là gì?' : 'Từ này thuộc từ loại gì?'}</div>
       <div className="prompt" style={{ textAlign: 'center' }}>{q.kind === 'meaning' ? <FramedPhrase phrase={q.prompt} /> : q.prompt} <Speak text={q.speakText} /></div>
+      {q.kind === 'pos' && <Ipa word={{ term: q.prompt }} />}
       {q.example && (picked !== null || q.kind === 'pos') && (
         <div className="small muted" style={{ textAlign: 'center' }}><Marked text={q.example.en} phrase={q.prompt} /></div>
       )}

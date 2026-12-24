@@ -3,6 +3,7 @@ import { markMissed } from '../../lib/actions';
 import { BATCH_SIZE, buildQuiz, MODE_LABEL, nextStreak, planSteps, requeue, resolveDirection, type Direction, type DrillMode, type QuizQuestion, type Step, type Streak } from '../../lib/drill';
 import { useActiveTimer } from '../../hooks/useActiveTimer';
 import type { Word } from '../../lib/types';
+import PageFlip from '../../components/PageFlip';
 import FlashCard from './FlashCard';
 import QuizCard from './QuizCard';
 import TypeCard from './TypeCard';
@@ -121,9 +122,11 @@ export default function DrillRunner({ mode, dir, all, pick, onExit, exitLabel = 
       </div>
       {run.streak.current > 0 && run.streak.current % 5 === 0 && <div key={'m' + run.seq} className="streak-msg">🔥 {run.streak.current} câu đúng liên tiếp!</div>}
       <div className="progress"><div style={{ width: `${(run.done / run.total) * 100}%` }} /></div>
+      <PageFlip id={cur.key}>
       {cur.kind === 'flashcard' && <FlashCard key={cur.key} word={cur.word} dir={cur.dir} onDone={answer} />}
       {cur.kind === 'quiz' && cur.quiz && <QuizCard key={cur.key} q={cur.quiz} onDone={answer} />}
       {cur.kind === 'type' && <TypeCard key={cur.key} word={cur.word} dir={cur.dir} onDone={answer} />}
+      </PageFlip>
     </div>
   );
 }

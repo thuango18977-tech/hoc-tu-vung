@@ -390,7 +390,24 @@ a.chip { text-decoration: none; display: inline-block; }
 .check-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .check-row input { margin-top: 6px; flex: none; }
 
+/* ---- Phonetics (IPA) ---- */
+.ipa { font-family: 'Segoe UI', 'Lucida Sans Unicode', 'DejaVu Sans', 'Noto Sans', sans-serif; color: var(--accent); font-weight: 500; letter-spacing: .01em; }
+.ipa-line { color: var(--muted); font-size: 18px; }
+.card .ipa-line { text-align: center; }
+
+/* ---- Page turn between two cards (components/PageFlip.tsx) ---- */
+.page-stage { --page-ms: 420ms; position: relative; perspective-origin: 30% 50%; }
+.main:has(.page-out) { overflow: clip; } /* no scrollbars flashing up during the turn */
+.page-out { position: absolute; inset: 0; z-index: 3; pointer-events: none; transform-origin: left center; backface-visibility: hidden;
+  animation: page-out var(--page-ms) cubic-bezier(.35, .15, .5, 1) forwards; }
+.page-out > .panel { box-shadow: 14px 0 34px rgba(0, 0, 0, .28); }
+.page-out .auto-next { visibility: hidden; }
+.page-in { animation: page-in var(--page-ms) var(--ease); }
+@keyframes page-out { from { transform: rotateY(0); } to { transform: rotateY(-92deg); } }
+@keyframes page-in { from { filter: brightness(.82); transform: scale(.985); } to { filter: none; transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .page-in { animation: none; }
   *, *::before, *::after { transition: none !important; }
   .word-card:hover, .mode-tile:hover:not(:disabled), .folder-card:hover { transform: none; }
 }

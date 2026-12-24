@@ -3,6 +3,7 @@ import { FramedPhrase } from '../../components/Frame';
 import { speak } from '../../lib/speech';
 import { sides } from '../../lib/drill';
 import { useKeys } from '../../hooks/useKeys';
+import { Ipa } from '../../components/Ipa';
 import { Kbd, Speak } from '../../components/ui';
 import type { Word } from '../../lib/types';
 import { warmExamples } from '../../lib/tone';
@@ -26,14 +27,14 @@ export default function FlashCard({ word, dir, onDone }: { word: Word; dir: 'en'
       <div className="flip" onClick={() => !flipped && flip()}>
         <div className="muted small">{dir === 'en' ? 'Tiếng Anh' : 'Tiếng Việt'}</div>
         <div className={dir === 'en' ? 'term' : 'prompt'}>{prompt} {dir === 'en' && <Speak text={word.term} />}</div>
-        {dir === 'en' && <div className="muted">{[word.ipa, word.pos].filter(Boolean).join(' · ')}</div>}
+        {dir === 'en' && <Ipa word={word} pos />}
       </div>
       {!flipped ? (
         <div><button className="btn primary" onClick={flip}>Lật thẻ <Kbd>Space</Kbd></button></div>
       ) : (
         <>
           <div className="answer">{answer} {dir === 'vi' && <Speak text={word.term} />}</div>
-          {dir === 'vi' && <div className="muted">{[word.ipa, word.pos].filter(Boolean).join(' · ')}</div>}
+          {dir === 'vi' && <Ipa word={word} pos />}
           {c && <div><FramedPhrase phrase={c.phrase} /> <Speak text={c.phrase} /> <span className="muted">— {c.meaning}</span></div>}
           {ex && <div className="ex"><div>{ex.en} <Speak text={ex.en} /></div><div className="vi">{ex.vi}</div></div>}
           <div className="grades" style={{ gridTemplateColumns: '1fr 1fr' }}>
